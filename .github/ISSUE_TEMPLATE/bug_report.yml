@@ -1,0 +1,51 @@
+name: Bug Report
+description: 报告缺陷或非预期行为
+title: "[Bug]: "
+type: Bug
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢提交缺陷报告！请提供可复现的最小上下文，便于关联里程碑并快速修复。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰简洁地描述实际发生了什么问题。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 请按顺序列出最小复现步骤。
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+      description: 描述你期望发生的正确行为。
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境与日志
+      description: 软件版本、操作系统、关键日志或错误堆栈（请先脱敏，勿贴密钥）。
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已检索现有 Issues，确认未重复提交
+          required: true
