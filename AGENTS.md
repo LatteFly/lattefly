@@ -37,15 +37,15 @@
    - **里程碑编号与修正规则**：主 Milestone（里程碑）一律用整数（`M0`、`M1`、`M2`...）；已关闭里程碑绝不重开，补充或修正统一新建一层小数里程碑（`M0.1`、`M0.2`...）；未关闭里程碑仅允许补充达成既定目标的漏项或阻塞 Bug，非阻塞想法只进 `Backlog` 或下一里程碑。
    - **并行里程碑与跨里程碑问题纪律**：同一版本的前后端工作在同一里程碑下拆多个父 Issue 并行，不按职能拆多个里程碑；跨里程碑并行（如前置设计或旧版补丁）同时最多保持 2 个活跃里程碑；推进当前里程碑时发现另一里程碑的问题，**严禁夹带进当前 PR**，必须按目标里程碑状态与下表矩阵另建 Issue 处理。
    - **里程碑父 Issue 组织边界**：不强制每个 Milestone 建 1:1 总控空壳 Issue。**单主题/小型里程碑**（如治理、纯基建，子项 ≤ 6）允许建 1 个总控父 Issue 统筹子项；**多模块业务里程碑**直接并列建 2~4 个模块级父 `Feature`，各按四拍协同推进，跨模块联调或发版收口按需建 1 个 `[Task](release)`。
-   - **里程碑收官总结与 `README.md` 同步**：关闭任何 Milestone 前，必须先完成阶段收官总结（在收官 Issue 评论区沉淀交付清单、验证结论与转 `Backlog` 项），并通过独立 PR 同步更新根目录 `README.md` 的项目宣传与进度汇报；待合入且经用户确认后再关闭 Milestone（已关闭 Milestone 永久留档，不删除）。
+   - **里程碑收官总结与 `README.md` 同步**：关闭任何 Milestone 前，保持 1 个收官 Issue（单主题总控父 Issue 或收口 `[Task](release)`）为 Open，待其余实施 Issue 均关闭后在该收官 Issue 评论区沉淀阶段总结，再通过独立 PR 同步更新根目录 `README.md` 并以 `Closes #<收官Issue>` 自动关闭它；全部通过且经用户确认后再关闭 Milestone（已关闭 Milestone 永久留档，不删除）。
    - **变更归属与立项决策矩阵（4 档）**（AI 在代码审核、系统审计或收到修复需求时必须先按此评估）：
      - **档位 1（无里程碑直修）**：孤立小改（单个 PR 可闭环）、不改变既有里程碑交付目标、不触发发版 Tag → 建 1 个不挂 Milestone 的 `Task`/`Bug` 走 PR；
      - **档位 2（并入当前活跃里程碑）**：达成当前未关闭里程碑既定目标的必需漏项或阻塞 Bug → 挂入当前活跃里程碑及对应父 Issue；
      - **档位 3（新建一层小数修订里程碑 `M<N>.<k>`）**：针对已关闭里程碑的成组问题（≥2 个关联 Issue）、成体系规范修订或需发补丁版（如 `v0.1.1`）→ 先向用户建议，获批后创建；
      - **档位 4（新建整数主里程碑 `M<N>` 或暂存 `Backlog`）**：全新产品阶段目标，或与当前无关的非阻塞新想法 → 非阻塞想法留 `Backlog`，新主阶段须由用户拍板创建。
    - 除非用户明确指令，**AI 严禁擅自创建、修改或关闭 Milestone**；发现需拆阶段或非阻塞优化时，应先向用户建议并等待决定。
-   - 必须从组织已启用的 5 种原生 Issue Type（`Feature`/`Bug`/`Task`/`Design`/`Spike`）中择一，Issue 标题遵守 `[<Type>]: <摘要>` 或 `[<Type>](<scope>): <摘要>`。
-   - 切分支开始开发时，通过 API 将对应 Issue 的原生 Issue Status 更新为 `"In progress"`（不要造自定义 `status:*` 或 `type:*` 标签）。
+   - 必须从组织已启用的 5 种原生 Issue Type（`Feature`/`Bug`/`Task`/`Design`/`Spike`）中择一，Issue 标题遵守 `[<Type>]: <摘要>` 或 `[<Type>](<scope>): <摘要>`，并满足对应最小正文要素。
+   - 切分支开始开发前，先通过 API 软检查目标 Issue 的原生 `blocked_by` 列表（确认无未关闭阻塞项再开工，不增加 CI 硬门禁），并将对应 Issue 的原生 Issue Status 更新为 `"In progress"`（不要造自定义 `status:*` 或 `type:*` 标签）。
 2. **严禁直推 `main` 与高危治理 PR 人工复核铁律**：
    - 任何分支改造都必须基于最新 `main` 切出短生命周期分支，通过 Pull Request 合入 `main`。
    - 单次 PR 聚焦单个 Issue，PR 标题遵守 Conventional Commits（`feat`/`fix`/`docs`/`ci`/`chore`/`refactor`/`test`/`perf`/`style`/`build`/`revert` + 可选 `(scope)` + `: 摘要`），正文必须使用 GitHub 官方 Closing Keyword（`Closes #<id>` / `Fixes #<id>` / `Resolves #<id>`）并逐条勾选完成的验收条件。
