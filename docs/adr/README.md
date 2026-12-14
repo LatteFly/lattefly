@@ -4,12 +4,14 @@
 
 ## 使用规则
 
-1. **何时需要写 ADR**：涉及语言/框架选型、Git/仓库格式、Rust ↔ Flutter FFI 契约模型、数据存储格式、安全与发布机制等重要决策时，先通过 `Design` 或 `Spike` 调研，再新建一篇编号递增的 ADR（例如 `0001-rust-flutter-ffi-bridge.md`）。
+1. **何时需要写 ADR**：涉及语言/框架选型、Git/仓库格式、Rust ↔ Flutter FFI 契约模型、数据存储格式、安全与发布机制等重要决策时，先通过 `Design` 或 `Spike` 调研，再新建一篇编号递增的 ADR（全项目编号不补零，使用 `ADR-1`、`ADR-2`，文件命名为 `adr-1-rust-flutter-ffi-bridge.md`）。
 2. **AI 必读要求**：在开始新模块架构设计前，AI 必须先检索本目录已有的 ADR；不得在未说明理由的情况下推翻已定案的 `Accepted` 决策。
-3. **状态流转**：`Proposed` → `Accepted` →（如未来变更）`Superseded by ADR-XXXX`（不直接删改历史文件）。
+3. **状态流转**：`Proposed` → `Accepted` →（如未来变更）`Superseded by ADR-<M>`（不直接删改历史文件）。
 
 ## 目录索引
 
+> 本索引表按数字顺序维护，作为目录排序的唯一权威入口（文件不补零）。
+
 | 编号 | 标题 | 状态 | 关联 Issue |
 | :--- | :--- | :--- | :--- |
-| [0000](0000-template.md) | ADR 标准模板 | 模板 | - |
+| 模板 | [ADR 标准模板](_template.md) | 模板 | - |
