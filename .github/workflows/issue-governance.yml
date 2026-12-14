@@ -2,7 +2,7 @@ name: Issue Governance
 
 on:
   issues:
-    types: [opened, edited, typed]
+    types: [opened, edited, typed, untyped]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.issue.number }}

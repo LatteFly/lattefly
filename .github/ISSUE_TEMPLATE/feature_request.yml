@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        较大型的功能需求创建后，请使用 GitHub 原生 **Sub-issues** 拆解为可独立交付的子任务，并关联对应 **Milestone**。
+        较大型的功能需求创建后，请使用 GitHub 原生 **Sub-issues** 拆解为可独立交付的子 Issue，并关联对应 **Milestone**。
   - type: textarea
     id: problem
     attributes:
@@ -26,7 +26,7 @@ body:
   - type: textarea
     id: acceptance-criteria
     attributes:
-      label: 验收标准（Definition of Done）
+      label: 验收条件（DoD）
       description: 列出明确的完成判定条件（可与后续 PR 验收清单对应）。
       placeholder: |
         - [ ] 验收条件 1

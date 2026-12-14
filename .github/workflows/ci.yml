@@ -116,19 +116,16 @@ jobs:
           if "AGENTS.md" not in copilot:
               sys.exit(".github/copilot-instructions.md 必须明确指向 AGENTS.md")
           print("OK: AI governance files verified")
-          PY
 
-      - name: Verify actions lockfile when present
-        run: |
-          if [[ -f ".github/workflows/actions.lock" ]]; then
-            if gh actions-lock --help >/dev/null 2>&1; then
-              gh actions-lock --verify
-            else
-              echo "Notice: actions.lock exists; gh actions-lock extension not installed on default runner."
-            fi
-          else
-            echo "Notice: .github/workflows/actions.lock not generated yet (see docs/governance/cli-workflow.md)."
-          fi
+          # 5. 禁止仓库 Markdown 文档包含本机绝对 file:// 死链
+          bad_scheme = "file:" + "//"
+          for md_path in sorted(pathlib.Path(".").rglob("*.md")):
+              if ".git" in md_path.parts:
+                  continue
+              if bad_scheme in md_path.read_text(encoding="utf-8"):
+                  sys.exit(f"{md_path} 包含失效的本机 {bad_scheme} 链接，请改用仓库相对路径")
+          print("OK: No broken file:// links in Markdown docs")
+          PY
 
   # 后续接入具体项目语言栈时，可在此扩展或通过 workflow_call 挂载构建与单元测试
   project-checks:
@@ -137,4 +134,4 @@ jobs:
     needs: validate-github-configs
     steps:
       - name: Placeholder project check
-        run: echo "Project source code not initialized yet (M0 governance phase)."
+        run: echo "Project source code not initialized yet (ready for M1)."
