@@ -53,7 +53,7 @@
 3. **本仓为 Git SHA-256 仓库（64 位 OID）**：
    - Commit 与对象 ID 均为 64 位十六进制字符串（而非传统 40 位）。
    - 严禁在脚本、正则表达式或数据库字段中硬编码 40 位 SHA（统一兼容 `[0-9a-fA-F]{40,64}` 或不做定长假设）。
-   - 严禁在本仓库混挂 SHA-1 格式的 Git Submodule；未来引入 Rust Cargo Git 依赖时，须配置 `net.git-fetch-with-cli = true`。
+   - 严禁在本仓库混挂 SHA-1 格式的 Git Submodule；因 Cargo 当前版本（如 `1.99.1`）初始化 `.cargo/git/db/` 默认采用 SHA-1，即使开启 `net.git-fetch-with-cli = true` 仍无法直接拉取 SHA-256 Git 远端（`mismatched algorithms`），跨仓共享 Rust Crate 统一采用版本化包发布（私有/公开 Cargo Registry）或本地 `git -c init.defaultObjectFormat=sha256 clone` + `path` 依赖。
 4. **本地暂存区、POC 与密钥保护**：
    - 本地草稿、调研与 L1 POC 实验按 `staging/<Milestone>/<issue-id>-<short-slug>/`（未立项放 `staging/_inbox/`）组织；`/staging/` 下除 `staging/README.md` 外全部忽略，严禁 `git add -f` 入库。
    - 技术调研与实验统一立项为 `Spike` Issue（L1 本地 `/staging/` 验证；需远端 CI 验证的 L2 实验推入临时分支 `poc/<id>-<slug>`，**严禁将实验分支合入 `main`**），结论沉淀至 Issue 评论、`docs/spikes/` 或 `docs/adr/`。

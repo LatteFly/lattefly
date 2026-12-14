@@ -69,10 +69,12 @@ LatteFly 面向运维工程师与技术管理人员，数据库管理与开发�
 
 ### 3. 纯 Rust 主打自研三梯队落地策略
 
-全仓数据库 Crate（`crates/domains/db/ltf-db-*`）严格遵守代码洁癖：默认启用 `#![forbid(unsafe_code)]`，严禁引入闭源 C 动态库，并通过 CI `cargo-deny` 配合 `cargo metadata`（对齐 `ADR-1` 阻断 `links != null`、`*-sys`、`cc` 与 `bindgen`）门禁自动拦截未审批的 C/C++ 原生绑定（如 `libpq-sys`、`oci-sys`、`gdal-sys`、`odbc-sys` 等）。驱动落地按以下三个梯队分期推进：
+全仓数据库 Crate（`crates/domains/db/ltf-db-*`）严格遵守代码洁癖：继承 Workspace `unsafe_code = "deny"` 且全编译目标严禁 `allow(unsafe_code)`（可叠加 `#![forbid(unsafe_code)]`），严禁引入闭源 C 动态库，并通过 CI `cargo-deny` 配合 `cargo metadata`（对齐 `ADR-1` 阻断 `links != null`、`*-sys`、`cc` 与 `bindgen`）门禁自动拦截未审批的 C/C++ 原生绑定（如 `libpq-sys`、`oci-sys`、`gdal-sys`、`odbc-sys`、`libsqlite3-sys` 等）。驱动落地按以下三个梯队分期推进：
 
-1. **T1 梯队（`M5`–`M6`）：成熟纯 Rust 线协议主力 + 方言包**
-   - **`M5`（`ltf-db-core`、`ltf-db-sql`、`ltf-db-drv-rdbms`）**：基于纯 Rust 异步线协议实现覆盖 PostgreSQL、MySQL/MariaDB、SQLite、SQL Server 主线能力；
+1. **T1 梯队（`M5`–`M6`）：成熟纯 Rust 协议主力、纯 Rust 嵌入式 SQLite 与方言包**
+   - **`M5`（`ltf-db-core`、`ltf-db-sql`、`ltf-db-drv-rdbms`）**：
+     - 远程关系型库（PostgreSQL、MySQL/MariaDB、SQL Server）基于纯 Rust 异步网络线协议实现；
+     - **SQLite（及后续 `M7` GeoPackage 底层）**：定位为**100% 纯 Rust 本地嵌入式进程内文件数据库引擎**（而非网络异步线协议），在 Tokio 运行时中通过受控阻塞工作池（`spawn_blocking`）封装调用，本地文件打开经 `ltf-platform` 沙箱授权（Bookmarks / Portal）；**绝不静态或动态链接 `libsqlite3`**，接受早期功能随纯 Rust 引擎成熟度渐进支持；
    - **国产 PG/MySQL 兼容系方言包**：针对人大金仓 KingbaseES、openGauss、OceanBase、TiDB、PolarDB 等，复用底层纯 Rust PG 或 MySQL 协议传输层，并在 `ltf-db-sql` 中按**独立方言包（Dialect Pack）**注册各库专属词法/语法规则、系统目录（Catalog）查询语句、专属数据类型与特有 DDL/对象模型，禁止以原版 PG/MySQL 元数据查询硬套国产兼容库；
    - **`M6`（`ltf-db-drv-nosql`）**：基于纯 Rust 异步协议实现覆盖 Redis/Valkey/Memcached/etcd、MongoDB/CouchDB、TDengine/InfluxDB/TimescaleDB、ClickHouse/Apache Doris/StarRocks/Cassandra 及各自专属视图；
    - 上述各协议选用的具体第三方纯 Rust crate 版本与兼容矩阵，在 `M5`/`M6` 实施前通过工程评估确认，不预设未经验证的库版本。
@@ -80,13 +82,13 @@ LatteFly 面向运维工程师与技术管理人员，数据库管理与开发�
 2. **T2 梯队（`M7`）：空间数据库纯 Rust 自研（`ltf-db-spatial` + `ltf-db-drv-spatial`）**
    - **`ltf-db-spatial` 核心引擎**：纯 Rust 实现 WKB/EWKB/WKT/GeoJSON 编解码、空间参考系（SRID/CRS）元数据模型、几何拓扑合法性检查、二维空间包围盒裁剪与轻量矢量预览切片输出；
    - **PostGIS**：复用 T1 纯 Rust PostgreSQL 协议通道，解析 `geometry` / `geography` 列及 `geometry_columns` / `spatial_ref_sys` 元数据；
-   - **GeoPackage（`.gpkg`）**：基于纯 Rust SQLite 引擎直接实现 OGC GeoPackage 规范（`gpkg_contents`、`gpkg_spatial_ref_sys`、`gpkg_geometry_columns`、GeoPackage 二进制几何头与 R-Tree 空间索引），零 GDAL 依赖；
+   - **GeoPackage（`.gpkg`）**：直接复用 `M5` 的 **100% 纯 Rust SQLite 嵌入式引擎**，纯 Rust 自研实现 OGC GeoPackage 规范（`gpkg_contents`、`gpkg_spatial_ref_sys`、`gpkg_geometry_columns`、GeoPackage 二进制几何头与 R-Tree 空间索引），零 GDAL 与零 `libsqlite3` 依赖（功能随纯 Rust 引擎成熟度渐进完善）；
    - **FileGDB（`.gdb`）一期只读引擎**：纯 Rust 自研解析 `.gdb` 目录结构、`.gdbtable` / `.gdbtablx` 属性表、`.spx` 空间索引及压缩矢量几何，满足零 C++ SDK 依赖下的浏览器与查询预览需求（写入支持延后至 T3）；
-   - **现代 Enterprise Geodatabase**：针对部署于 PostgreSQL / SQL Server / Oracle 等关系库上的现代架构，直接复用底层纯 Rust RDBMS 驱动连接，并在 `ltf-db-drv-spatial` 中纯 Rust 解析 `sde_*`、`gdb_items` 等元数据表与空间几何列；**明确声明：已废弃的旧版 5151 端口闭源专有 RPC 服务协议不阻塞 `M7` 主线交付**，仅在未来确有存量需求时按需另开独立 `Spike` 评估；
+   - **现代 Enterprise Geodatabase（`M7` 限定 PG / SQL Server）**：针对部署于关系库上的现代架构，直接复用 `M5` 已交付的纯 Rust **PostgreSQL 与 SQL Server** 驱动连接，并在 `ltf-db-drv-spatial` 中纯 Rust 解析 `sde_*`、`gdb_items` 等元数据表与空间几何列；**Oracle（及达梦 DM 空间扩展）上的 Enterprise Geodatabase 随 `M13` 原生驱动落地一并验收**（不在 `M7` 预支依赖）。同时**明确声明：已废弃的旧版 5151 端口闭源专有 RPC 服务协议不阻塞 `M7` 主线交付**，仅在未来确有存量需求时按需另开独立 `Spike` 评估；
    - **沙箱文件授权**：本地 `.gpkg` 与 `.gdb` 目录打开统一走 `ltf-platform` 文件选择与书签授权（MAS Security-Scoped Bookmarks / XDG Portal），满足应用商店沙箱合规。
 
 3. **T3 梯队（`M13`）：长周期纯 Rust 自研重型专有协议（`ltf-db-drv-native`）**
-   - 将 **Oracle 原生 TNS 协议**（支持经典及现代连接认证/数据类型/LOB/PLSQL 交互）、**达梦 DM 原生通信协议**以及 **FileGDB 写入与空间索引维护扩展**划入长周期独立里程碑 `M13`；
+   - 将 **Oracle 原生 TNS 协议**（支持经典及现代连接认证/数据类型/LOB/PLSQL 交互）、**达梦 DM 原生通信协议**、**Oracle / 达梦 DM 上的 Enterprise Geodatabase 空间直连**以及 **FileGDB 写入与空间索引维护扩展**划入长周期独立里程碑 `M13`；
    - 明确接受拉长这类重型专有协议的研发周期，以彻底规避 OCI / 达梦 DPI / Esri C++ SDK 带来的闭源动态库分发、平台 ABI 碎片、商店沙箱拦截与交叉编译断裂问题；
    - T3 协议握手细节、加密认证兼容与性能指标均待后续专项 `Spike` 与 `M13` 阶段实测确认，不在 `M5`–`M7` 阶段以引入 C 动态库作为临时妥协。
 
@@ -94,15 +96,15 @@ LatteFly 面向运维工程师与技术管理人员，数据库管理与开发�
 
 ### 1. 对代码结构与依赖边界的影响
 
-- `ltf-db-*` 全系列 Crate 严格位于 L3 业务域（`crates/domains/db/`），仅可依赖 L0（`ltf-types`、`ltf-platform`、`ltf-telemetry`、`ltf-mem`）、L1（`ltf-schema`）与 L2（`ltf-vault`、`ltf-asset`、`ltf-tunnel`、`ltf-audit`），严禁与远程管理、文件管理、模型图等其他 L3 业务域直接横向耦合。
+- `ltf-db-*` 全系列 Crate 严格位于 L3 业务域（`crates/domains/db/`），仅可依赖 L0（`ltf-types`、`ltf-platform`、`ltf-telemetry`、`ltf-mem`）、L1（`ltf-schema`）与 L2（`ltf-vault`、`ltf-asset`、`ltf-tunnel`、`ltf-audit`）；**在数据库域（`crates/domains/db/`）内部允许严格单向依赖**（`ltf-db-sql`、`ltf-db-spatial` 与各驱动簇 `ltf-db-drv-*` 单向依赖 `ltf-db-core`，且允许 `ltf-db-drv-spatial` 按需复用 `ltf-db-sql` 抽象），**严禁与远程管理、文件管理、模型图等 `crates/domains/` 下其他平行业务域直接横向耦合**。
 - `ltf-db-drv-rdbms`、`ltf-db-drv-nosql`、`ltf-db-drv-spatial`、`ltf-db-drv-native` 均通过实现 `ltf-db-core` 的 Capability Trait 接入上层，保证新增方言或驱动不改动 `ltf-ffi` 与 Flutter UI 骨架。
 - CI 中的 `cargo-deny` 与 `cargo metadata`（对齐 `ADR-1`）策略需配置针对数据库域 `links`/`*-sys`/`cc` 绑定与闭源依赖的禁止规则，防止任何 PR 隐式引入 C/C++ 驱动绑定。
 
 ### 2. 分期里程碑落地动作
 
-- **`M1`（性能基线与门禁底座）**：在 `#25` Spike 中实测确认 `ADR-1` 列式缓冲与 `ResultSetHandle` 视口分页切片的内存与吞吐基线；完成 `cargo-deny` 与 `#![forbid(unsafe_code)]` workspace 规则落地。
-- **`M5`（关系型主线）**：交付 `ltf-db-core`、`ltf-db-sql`（含国产 PG/MySQL 兼容方言包机制）及 `ltf-db-drv-rdbms`，打通百万行零拷贝表格视图与 SQL 编辑器。
+- **`M1`（性能基线与门禁底座）**：在 `#25` Spike 中实测确认 `ADR-1` 列式缓冲与 `ResultSetHandle` 视口分页切片的内存、释放顺序、并发安全与实际拷贝次数；完成 `cargo-deny`、`cargo metadata` 门禁及 `unsafe_code = "deny"` workspace 规则落地。
+- **`M5`（关系型主线）**：交付 `ltf-db-core`、`ltf-db-sql`（含国产 PG/MySQL 兼容方言包机制）及 `ltf-db-drv-rdbms`（含 100% 纯 Rust 本地嵌入式 SQLite 引擎），打通百万行零拷贝表格视图与 SQL 编辑器。
 - **`M6`（非关系型主线）**：交付 `ltf-db-drv-nosql`，落地 KV、文档、时序与 OLAP 四类专属 Capability 与 UI 视图。
-- **`M7`（空间数据库纯 Rust 引擎）**：交付 `ltf-db-spatial` 与 `ltf-db-drv-spatial`，落地 PostGIS、纯 Rust GeoPackage、纯 Rust FileGDB 一期只读、现代 Enterprise Geodatabase 元数据与空间层、几何合法性检查、格式互转及轻量二维矢量预览。
+- **`M7`（空间数据库纯 Rust 引擎）**：交付 `ltf-db-spatial` 与 `ltf-db-drv-spatial`，落地 PostGIS、纯 Rust GeoPackage、纯 Rust FileGDB 一期只读、现代 Enterprise Geodatabase（限定 PG 与 SQL Server）、几何合法性检查、格式互转及轻量二维矢量预览。
 - **`M8`（模型图引擎元数据复用）**：`ltf-graph-core` 与 `ltf-graph-layout` 经由 L4 `ltf-runtime` 编排与统一元数据契约，复用 `M5`–`M7` 提取的关系型外键/DDL、文档嵌套结构与空间要素关系元数据，生成 ER 图、文档结构图与空间要素模型图（含锁定部分节点后自动排列与逆向 DDL）。
-- **`M13`（重型专有协议攻坚）**：在启动前立项对应 `Spike` 核验协议细节与测试环境矩阵，随后分阶段交付 `ltf-db-drv-native`（Oracle TNS、达梦 DM 原生协议及 FileGDB 写入扩展）。
+- **`M13`（重型专有协议与扩展空间直连攻坚）**：在启动前立项对应 `Spike` 核验协议细节与测试环境矩阵，随后分阶段交付 `ltf-db-drv-native`（Oracle TNS、达梦 DM 原生协议、Oracle/达梦空间元数据直连以及 FileGDB 写入扩展）。

@@ -33,16 +33,18 @@ LatteFly 规划在桌面端覆盖 Windows（直装 + MSIX）、Linux（直装 + 
 | 方案 | 优点 | 缺点 / 代价 |
 | :--- | :--- | :--- |
 | 方案 A：合入当前客户端 Monorepo | 跨端改协议时无需同步仓库，本地联调直接 | 商业许可、公网部署安全审计面与客户端混杂；服务端与桌面端发版节奏和 CI 相互耦合 |
-| 方案 B（选定）：桌面 1.0 稳定后独立分仓 `LatteFly/lattefly-server` 并复用 `crates/protocol/` | 商业许可、安全审计与独立发布完全隔离；服务端单仓模块化支持多种形态；共享 `crates/protocol/` 保证线协议同源 | 跨仓引用协议 crate 时需遵守 Git SHA-256 仓库拉取规范（需配置 `net.git-fetch-with-cli = true`） |
+| 方案 B（选定）：桌面 1.0 稳定后独立分仓 `LatteFly/lattefly-server` 并复用 `crates/protocol/` | 商业许可、安全审计与独立发布完全隔离；服务端单仓模块化支持多种形态；共享 `crates/protocol/` 保证线协议同源 | 鉴于 Cargo 对 SHA-256 Git 远端存在拉取限制，跨仓复用主路径须采用版本化包发布或本地 SHA-256 clone + `path` 依赖 |
 
 ## 三、最终决策
 
 ### 1. 桌面分发矩阵与沙箱能力抽象（`ltf-platform`）
 
-- **全矩阵分发边界（AMD64 + ARM64 最新版）**：
-  - **Windows**：直装（MSI / NSIS） + Microsoft Store（MSIX）；
-  - **Linux**：直装（Tarball / AppImage / DEB / RPM） + Snapcraft（snapd） + Flathub（Flatpak）；
-  - **macOS**：Notarized DMG + Mac App Store（MAS）。
+- **分系统与架构的明确分发矩阵**（反映 Apple macOS 27 已限定 Apple Silicon 的现实，替代模糊的“全端最新版”口号）：
+  - **Windows**：AMD64 + ARM64（Windows 11 最新稳定版）——直装（MSI / NSIS） + Microsoft Store（MSIX）；
+  - **Linux**：AMD64 + ARM64（主流最新 LTS 发行版，CI 基线 Ubuntu 24.04）——直装（Tarball / AppImage / DEB / RPM） + Snapcraft（snapd） + Flathub（Flatpak）；
+  - **macOS**：
+    - **ARM64（Apple Silicon）**：支持最新 macOS 27+（向下兼容 macOS 26），产出 Notarized DMG + Mac App Store（MAS）；
+    - **AMD64（Intel Mac）**：定位为兼容支持截至 Intel 最终版 **macOS 26（Tahoe）**，随商店与开发者工具链窗口期提供 DMG / MAS 构建，不承诺支持仅限 Apple Silicon 的 macOS 27+。
 - **沙箱机制显式适配**：
   - **macOS MAS（App Sandbox）**：遵守沙箱隔离，不直接读取 `~/.ssh` 等宿主敏感目录，不外调系统二进制；串口与本地资源访问严格走授权机制；
   - **Windows MSIX**：识别文件系统与注册表虚拟化行为，Vault、缓存与配置严格落盘于系统提供的应用数据容器目录，不向安装目录写入可变状态；
@@ -65,22 +67,22 @@ LatteFly 规划在桌面端覆盖 Windows（直装 + MSIX）、Linux（直装 + 
   1. **仅资产同步模式**：提供零知识密文块存储、设备配对与吊销、同步协调；
   2. **资产 + 自研运维隧道模式**：在资产同步之上叠加自研加密运维隧道与团队访问控制。
 - **共享协议复用（`crates/protocol/`）**：客户端与 `LatteFly/lattefly-server` 共同依赖独立抽取的 L1 共享契约层 `crates/protocol/`（`ltf-crypto`、`ltf-schema`、`ltf-sync-proto`），确保零知识信封格式、Schema 版本与增量同步协议单一事实来源。
-- **Git SHA-256 仓库依赖规范**：严格执行本仓 64 位 OID 的 Git SHA-256 约束（见 `AGENTS.md`）：
+- **Git SHA-256 仓库跨仓依赖规范（实测修正）**：严格执行本仓 64 位 OID 的 Git SHA-256 约束（见 `AGENTS.md`）：
   1. 严禁在本仓或协议引用中混挂 SHA-1 格式的 Git Submodule；
-  2. 未来跨仓通过 Cargo Git 依赖拉取 `crates/protocol/` 时，必须在 Cargo 配置中显式启用 `net.git-fetch-with-cli = true`。
+  2. **经本地 Cargo `1.99.1` 实测，即使开启 `net.git-fetch-with-cli = true`，Cargo 初始化 `.cargo/git/db/` 默认仍使用 SHA-1，直接拉取 SHA-256 Git 远端仍会以 `mismatched algorithms: client sha1; server sha256` 失败**（Cargo 上游尚未原生完备支持）。因此，跨仓复用 `crates/protocol/` 的**主路径**定为**版本化包发布（发布至私有/内部 Cargo Registry 或公开 Registry 的标准 `.crate` 包，与 Git 对象格式解耦）**；本地多仓联合调试采用外部 `git -c init.defaultObjectFormat=sha256 clone` 检出后配置 Cargo `path` 依赖；直接 Cargo Git 依赖列为待 Cargo 上游原生支持 SHA-256 后再评估的远期备选。
 
 ## 四、影响与后续动作
 
 - **`M1`（骨架与基线验证）**：
   - 落地 `crates/foundation/ltf-platform` 骨架及 `PlatformCapability` 探测结构与读取 Trait（定义直装与商店构建特征、标准应用目录与文件授权抽象接口）；
-  - 配置 Workspace 级依赖检查（`cargo-deny` 配合基于目标三元组的 `cargo metadata` 门禁脚本），拦截未审批的 C/C++ `-sys` 动态库引入，守住 `crates/foundation`、`crates/protocol`、`crates/infra`、`crates/domains` 的鸿蒙与移动端可交叉编译红线；
+  - 在 `#24` 中按架构精确配置三端 CI 矩阵（含 macOS ARM64 与截至 macOS 26 Tahoe 的 AMD64 兼容性说明），并配置 Workspace 级依赖检查（`cargo-deny` 配合基于目标三元组的 `cargo metadata` 门禁脚本），拦截未审批的 C/C++ `-sys` 动态库引入，守住 `crates/foundation`、`crates/protocol`、`crates/infra`、`crates/domains` 的鸿蒙与移动端可交叉编译红线；
   - 配合 `#25` Spike 完成运行底座资源占用与基础性能基线实测确认。
 - **`M3` / `M4`（域级沙箱接入）**：
   - `M3` 串口管理（`ltf-remote-serial`）与 `M4` 本地文件面板（`ltf-vfs-core`）统一通过 `ltf-platform` 请求文件与设备授权，并验证不依赖外部 CLI 工具与 `~/.ssh` 目录。
 - **`M10`（同步协议稳定）**：
-  - 完成 `ltf-sync-engine` / `ltf-sync-transport` 对接并冻结 `crates/protocol/`（`ltf-crypto`、`ltf-schema`、`ltf-sync-proto`）线协议与校验契约，为 `LatteFly-Server` 复用铺平道路。
+  - 完成 `ltf-sync-engine` / `ltf-sync-transport` 对接并冻结 `crates/protocol/`（`ltf-crypto`、`ltf-schema`、`ltf-sync-proto`）线协议与校验契约，按版本化包路径为 `LatteFly-Server` 复用铺平道路。
 - **`M14`（全商店合规打包与 1.0 封板）**：
-  - 完成 Windows（直装 + MSIX）、Linux（直装 + Snap + Flatpak）、macOS（Notarized DMG + MAS）AMD64+ARM64 全矩阵打包、签名与沙箱权限声明合规实测验收。
+  - 完成 Windows（直装 + MSIX，AMD64+ARM64）、Linux（直装 + Snap + Flatpak，AMD64+ARM64）、macOS（Notarized DMG + MAS，ARM64 27+/26 + AMD64 截至 macOS 26 Tahoe）按架构版本矩阵打包、签名与沙箱权限声明合规实测验收。
 - **1.0 后演进启动**：
-  - 创建 `LatteFly/lattefly-server` 独立仓库并按 `net.git-fetch-with-cli = true` 规范复用 `crates/protocol/`；
+  - 创建 `LatteFly/lattefly-server` 独立仓库并通过版本化包发布（或本地 SHA-256 clone + `path`）规范复用 `crates/protocol/`；
   - 开启鸿蒙路线独立 `Spike`，基于 1.0 稳定后的 Rust Core 实测评估社区 Flutter 鸿蒙分支与原生 ArkUI 薄壳方案。
