@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# 本地防呆钩子：阻止直接向 main 分支推送，并二次扫描待推送提交的 Claude 署名
+set -euo pipefail
+
+check_commit_sha() {
+  local sha="$1"
+  local meta
+  meta="$(git show -s --format='%an <%ae>%n%cn <%ce>%n%B' "$sha")"
+
+  if printf '%s\n' "$meta" | head -n 2 | grep -Eiq '@anthropic\.com|^[[:space:]]*claude([[:space:]]+code)?[[:space:]]*<'; then
+    echo "拦截：提交 $sha 包含 Claude / @anthropic.com 作者或提交者身份。" >&2
+    return 1
+  fi
+
+  local body
+  body="$(printf '%s\n' "$meta" | tail -n +3)"
+  if printf '%s\n' "$body" | grep -Eiq '^[[:space:]]*co-authored-by:[[:space:]]*.*(claude|anthropic\.com)|noreply@anthropic\.com|generated with \[claude code\]|claude\.com/claude-code/session/'; then
+    echo "拦截：提交 $sha 的提交信息包含禁用署名或 Claude Code 会话尾标。" >&2
+    return 1
+  fi
+}
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+  [[ -z "${local_ref:-}" ]] && continue
+
+  if [[ "$remote_ref" == "refs/heads/main" ]]; then
+    echo "拦截：禁止直接向远端 main 分支推送！请基于开发分支提交 Pull Request。" >&2
+    exit 1
+  fi
+
+  # 删除远端分支时 local_oid 为全 0（兼容 40 位 SHA-1 与 64 位 SHA-256）
+  if [[ "$local_oid" =~ ^0+$ ]]; then
+    continue
+  fi
+
+  if [[ "$remote_oid" =~ ^0+$ ]]; then
+    range="${local_oid}"
+    # 新分支仅扫描未合入 origin/main 的提交（若 origin/main 存在）
+    if git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+      range="origin/main..${local_oid}"
+    fi
+  else
+    range="${remote_oid}..${local_oid}"
+  fi
+
+  while read -r sha; do
+    [[ -z "$sha" ]] && continue
+    if ! check_commit_sha "$sha"; then
+      echo "提示：请使用 git rebase -i 清理上述违规提交后再推送。" >&2
+      exit 1
+    fi
+  done < <(git rev-list "$range")
+done

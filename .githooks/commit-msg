@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# 本地防呆钩子：提交时拦截 Claude / Anthropic 贡献者身份与尾部共同作者署名
+set -euo pipefail
+
+MSG_FILE="${1:-}"
+if [[ -z "$MSG_FILE" || ! -f "$MSG_FILE" ]]; then
+  echo "错误：未提供有效的 commit message 文件路径。" >&2
+  exit 1
+fi
+
+if printf '%s\n%s\n' "${GIT_AUTHOR_EMAIL:-}" "${GIT_COMMITTER_EMAIL:-}" | grep -Eiq '@anthropic\.com'; then
+  echo "拦截：检测到 @anthropic.com 提交者或作者邮箱。" >&2
+  echo "请使用真实维护者身份（例如：git config user.name janssenkm）后重新提交。" >&2
+  exit 1
+fi
+
+IDENT_RAW=""
+if command -v git >/dev/null 2>&1; then
+  IDENT_RAW="$(git var GIT_AUTHOR_IDENT 2>/dev/null || true)"$'\n'"$(git var GIT_COMMITTER_IDENT 2>/dev/null || true)"
+fi
+IDENT_ALL="${GIT_AUTHOR_NAME:-} <${GIT_AUTHOR_EMAIL:-}>"$'\n'"${GIT_COMMITTER_NAME:-} <${GIT_COMMITTER_EMAIL:-}>"$'\n'"${IDENT_RAW}"
+
+if printf '%s\n' "$IDENT_ALL" | grep -Eiq '@anthropic\.com|^[[:space:]]*claude([[:space:]]+code)?[[:space:]]*<'; then
+  echo "拦截：检测到 Claude / @anthropic.com 提交者或作者身份。" >&2
+  echo "请使用真实维护者身份（例如：git config user.name janssenkm）后重新提交。" >&2
+  exit 1
+fi
+
+# 过滤 Git '#' 注释行后，检查行首 Git Trailer 与 Claude Code 注入尾标
+CLEAN_MSG="$(grep -vE '^[[:space:]]*#' "$MSG_FILE" || true)"
+
+if printf '%s\n' "$CLEAN_MSG" | grep -Eiq '^[[:space:]]*co-authored-by:[[:space:]]*.*(claude|anthropic\.com)'; then
+  echo "拦截：提交信息中包含指向 Claude / Anthropic 的 Co-Authored-By 署名。" >&2
+  echo "请删除该共同作者尾注后再提交（或执行 git commit --amend 修改）。" >&2
+  exit 1
+fi
+
+if printf '%s\n' "$CLEAN_MSG" | grep -Eiq 'noreply@anthropic\.com|generated with \[claude code\]|claude\.com/claude-code/session/'; then
+  echo "拦截：提交信息中包含 Claude Code 自动署名或会话尾标。" >&2
+  echo "请移除相关署名或会话链接后再提交。" >&2
+  exit 1
+fi
