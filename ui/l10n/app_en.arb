@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "appTitle": "LatteFly Ops Workbench",
+  "shellHeadline": "LatteFly Thin Desktop Shell Ready",
+  "shellSubtitle": "Security First · Performance Second · Craft Third",
+  "switchLanguageTooltip": "Switch UI language (中文 / English)",
+  "localeZhLabel": "Current Language: Simplified Chinese",
+  "localeEnLabel": "Current Language: English"
+}

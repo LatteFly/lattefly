@@ -18,3 +18,24 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Rust 构建产物（保留 Cargo.lock 入库以保证可复现构建与 cargo-deny 校验）
+/target/
+**/*.rs.bk
+
+# Flutter / Dart 构建与自动生成产物
+ui/build/
+ui/.dart_tool/
+ui/.flutter-plugins
+ui/.flutter-plugins-dependencies
+ui/.packages
+ui/.metadata
+ui/lib/l10n/generated/
+ui/linux/flutter/ephemeral/
+ui/macos/Flutter/ephemeral/
+ui/windows/flutter/ephemeral/
+
+# Python 缓存
+__pycache__/
+*.pyc
+.pytest_cache/
