@@ -103,3 +103,17 @@ Backlog ──(分配负责人/排期)──▶ Todo ──(切分支开工)─�
 1. **CI/CD 运行时密钥**（如 `LATTEFLY_APP_PRIVATE_KEY`、发布签名证书）→ 仅存于受保护的 **GitHub Environment Secrets**。
 2. **本机开发与 MCP 密钥**（如 Google Stitch API Key、模型 CLI Key）→ 主备份放 **密码管理器**，本机放 `chmod 600` 用户目录配置；**严禁提交到任何仓库或放进 `/staging/`**。
 3. **私有密钥仓库（如 `LatteFly/lattefly-secrets-backup`）**：只允许存放强加密密文（如 `SOPS + age` 加密文件）及不含明文值的密钥台账，**严禁存入明文私钥或 API Key**。
+
+---
+
+## 七、原生 Issue Statuses 全链路实测记录（`M0.1` 验证）
+
+在 `M0.1` 实际执行过程中（Issue `#13`、`#14`，使用 Header `X-GitHub-Api-Version: 2026-03-10`），已通过真实 API 采样证实以下状态跃迁无需自建 Actions 脚本，**GitHub 原生自动流转即可完整覆盖**：
+
+| 阶段动作 | 触发方式 | 实测 `status` 返回值 |
+| :--- | :--- | :--- |
+| 无 `assignee` 创建 Issue `#13` | GitHub 原生默认 | `Backlog`（`id: 2`, `category: backlog`） |
+| `PATCH` 分配负责人 `janssenkm` | GitHub 原生自动流转 | `Todo`（`id: 3`, `category: planned`） |
+| 切分支开工前更新状态 | CLI/AI 执行 `PATCH status="In progress"` | `In progress`（`id: 4`, `category: started`） |
+| 创建非 Draft PR 关联 `Closes #13` / `#14` | GitHub 原生自动流转（6 秒后回读） | `In review`（`id: 8`, `category: started`） |
+| `gh pr merge --auto --squash` 自动合入 | GitHub 原生自动关闭并置完成 | `Done`（`id: 5`, `category: completed`, `state: closed`） |
