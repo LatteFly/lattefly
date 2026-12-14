@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -30,6 +30,7 @@ jobs:
           python3 - <<'PY'
           import json
           import pathlib
+          import re
           import subprocess
           import sys
           import yaml
@@ -44,6 +45,18 @@ jobs:
 
           valid_form_types = {"markdown", "input", "textarea", "dropdown", "checkboxes", "upload"}
           forbidden_event = "pull_request_" + "target"
+          sha_pin_re = re.compile(r"^[^@]+@[0-9a-fA-F]{40,64}$")
+
+          def iter_uses(node):
+              if isinstance(node, dict):
+                  for k, v in node.items():
+                      if k == "uses" and isinstance(v, str):
+                          yield v
+                      else:
+                          yield from iter_uses(v)
+              elif isinstance(node, list):
+                  for item in node:
+                      yield from iter_uses(item)
 
           for path in yml_files:
               text = path.read_text(encoding="utf-8")
@@ -67,6 +80,11 @@ jobs:
                       sys.exit(f"{path} 违反安全基线：禁止使用 {forbidden_event}")
                   if isinstance(on_cfg, str) and on_cfg == forbidden_event:
                       sys.exit(f"{path} 违反安全基线：禁止使用 {forbidden_event}")
+                  for ref in iter_uses(data):
+                      if ref.startswith("./") or ref.startswith("docker://"):
+                          continue
+                      if not sha_pin_re.match(ref):
+                          sys.exit(f"{path} 违反组织 SHA 锁定策略：uses 必须固定为完整 Commit SHA（当前: {ref}）")
 
               print(f"OK: {path}")
 
