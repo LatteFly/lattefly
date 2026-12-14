@@ -6,7 +6,7 @@ LatteFly 主仓库，采用基于 **GitHub Issue 驱动开发** 与自动化 CI/
 
 ## 规范入口
 
-- 产品蓝图、`ltf-*` Crate 骨架与 `M1–M14` 里程碑总纲：`docs/roadmap.md`
+- 产品蓝图、`ltf-*` Crate 骨架与 [M1–M36 里程碑总纲](docs/roadmap.md) 与[历史编号对照](docs/adr/adr-7-delivery-sequence.md)
 - AI 协作与工程铁律：`AGENTS.md`（`GEMINI.md`、`CLAUDE.md` 及 `.github/copilot-instructions.md` 均引用自此文件）
 - 协作与提交指南：`CONTRIBUTING.md`
 - Issue、里程碑与协同研发总规范：`docs/governance/issue-and-milestone-spec.md`
