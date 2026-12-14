@@ -1,0 +1,28 @@
+name: Task
+description: 工程任务、文档改进或父需求的 Sub-issue 子任务
+title: "[Task]: "
+type: Task
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: 任务目标
+      description: 清晰描述本任务要完成的单一、可验证交付物。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      placeholder: |
+        - [ ] 完成项 1
+        - [ ] 通过本地与 CI 校验
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 关联上下文
+      description: 相关设计文档、依赖项或参考链接（父子层级请直接使用右侧 Sub-issues 关联）。
+    validations:
+      required: false

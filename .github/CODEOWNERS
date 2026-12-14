@@ -1,0 +1,9 @@
+# 仓库关键治理路径的所有权声明（单人仓库下用于通知与审查路由，不强制阻断合并）
+/.github/          @janssenkm
+/.claude/          @janssenkm
+/.githooks/        @janssenkm
+/AGENTS.md         @janssenkm
+/CLAUDE.md         @janssenkm
+/GEMINI.md         @janssenkm
+/CONTRIBUTING.md   @janssenkm
+/docs/governance/  @janssenkm
