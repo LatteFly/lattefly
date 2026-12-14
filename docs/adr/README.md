@@ -21,3 +21,4 @@
 | ADR-4 | [独立隧道管理中心、多跳隧道链与节点级主备高可用模型](adr-4-tunnel-chain-and-node-failover.md) | Accepted | #23 |
 | ADR-5 | [多分类与空间数据库（GIS）体系及纯 Rust 主打自研驱动架构](adr-5-database-taxonomy-spatial-and-pure-rust-drivers.md) | Accepted | #23 |
 | ADR-6 | [换肤不换布局主题契约、三类字体、终端配色同步与 UI/主题三层落位](adr-6-theme-layout-decoupling-and-ui-structure.md) | Accepted | #23 |
+| ADR-7 | [核心架构验证顺序与里程碑编号映射](adr-7-delivery-sequence.md) | Accepted | #37 |
