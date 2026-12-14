@@ -15,33 +15,33 @@ git config core.hooksPath .githooks         # 启用本地防误推/防 Claude �
 gh auth status
 ```
 
-> 提示：若本机 `gh` 版本低于 `v2.94.0`（例如 Debian 源 `v2.46.0`），原生 `--type` / `--parent` 与 `gh actions-lock` 扩展需要升级 `gh` 至新版；在未升级前，下文已提供标准 `gh api` 等效命令，可 100% 替代网页操作。
+> 提示：若本机 `gh` 版本低于 `v2.94.0`（例如 Debian 源 `v2.46.0`），原生 `--type` / `--parent` 与 `gh attestation` 需要升级 `gh` 至新版；在未升级前，下文已提供标准 `gh api` 等效命令，可 100% 替代网页操作。
 
 ---
 
-## 二、Issue 与 Milestone 管理
+## 二、Issue 与 Milestone（里程碑）管理
 
-### 1. 创建 Milestone
+### 1. 创建 Milestone（整数主里程碑 / 一层小数修订）
 ```bash
 gh api --method POST /repos/LatteFly/lattefly/milestones \
-  -f title="v0.1.0" \
+  -f title="M1: 核心骨架" \
   -f due_on="2027-01-15T00:00:00Z" \
-  -f description="目标与验收标准（DoD）"
+  -f description="目标与验收条件（DoD）"
 ```
 
 ### 2. 创建带原生 Issue Type 的 Issue
 ```bash
-# 创建 Feature / Bug / Task / Design / Spike（标题需匹配 [<Type>](<scope>): <摘要>）
+# 创建 Feature / Bug / Task / Design / Spike（零星小修可省略 milestone 字段）
 gh api --method POST /repos/LatteFly/lattefly/issues \
   -f title="[Feature](ui): 支持多语言界面切换" \
   -f type="Feature" \
-  -F milestone=2 \
+  -F milestone=3 \
   -f "assignees[]=janssenkm" \
   -f "labels[]=enhancement" \
-  -f body="## 背景\n...\n\n## 验收标准\n- [ ] 验收项 1"
+  -f body="## 背景\n...\n\n## 验收条件\n- [ ] 验收项 1"
 ```
 
-### 3. 挂载原生 Sub-issue（父子拆解）
+### 3. 挂载原生子 Issue（Sub-issue）
 > 注意：`sub_issue_id` 必须是子 Issue 的**全局数据库整数 `.id`**（用大写 `-F` 传整数），不是仓库编号 `.number`。
 
 ```bash
@@ -52,9 +52,9 @@ gh api --method POST /repos/LatteFly/lattefly/issues/10/sub_issues \
 
 ---
 
-## 三、分支开发与零手动 Approve 自动验收放行
+## 三、分支开发与 Auto-Merge（自动合并）放行
 
-### 1. 基于最新 `main` 切分支并推进原生状态
+### 1. 基于最新 `main` 切分支并推进 Issue Status
 ```bash
 # 切分支开工前将原生 Issue Status 更新为 In progress
 gh api --method PATCH -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
@@ -73,7 +73,7 @@ git checkout -b 12-short-slug
   git push -u origin 12-short-slug
   ```
 
-### 3. 提 PR 路线 A：全自动放行（推荐日常变更）
+### 3. 提 PR 路线 A：Auto-Merge（自动合并，推荐日常变更）
 > PR 标题必须符合 Conventional Commits（如 `feat(ui): ...`、`fix(core): ...`、`docs(governance): ...`）。
 
 ```bash
@@ -86,7 +86,7 @@ gh pr merge --auto --squash
   gh pr view --json state,mergedAt
   ```
 
-### 4. 提 PR 路线 B：验收通过推荐合入（高风险变更）
+### 4. 提 PR 路线 B：半自动人工确认合入（高风险或触及治理关键路径时强制）
 ```bash
 gh pr create --base main --head 12-short-slug --fill
 gh pr checks --watch
@@ -111,12 +111,7 @@ git push origin v0.1.0
 
 ---
 
-## 五、Workflow Action 依赖更新与 `actions.lock`
+## 五、Workflow Action 依赖更新与 SHA 锁定
 
-1. `LatteFly` 组织启用了 `sha_pinning_required: true`，新增或修改工作流时必须锁定完整 Commit SHA 并附 `# vX.Y.Z` 注释；
-2. Dependabot 每周自动巡检 `.github/workflows/*.yml` 中的 Action 提交哈希；
-3. 当本地 `gh` 升级至新版后，可进一步安装 `gh actions-lock` 生成 `.github/workflows/actions.lock`（`ci.yml` 已预留 `--verify` 钩子位）：
-   ```bash
-   gh extension install github/gh-actions-lock
-   gh actions-lock
-   ```
+1. `LatteFly` 组织启用了 `sha_pinning_required: true`，新增或修改工作流时所有非本地 `uses:` 必须锁定完整 Commit SHA 并附 `# vX.Y.Z` 注释（`ci.yml` 会在 PR 阶段强检）；
+2. Dependabot 每周自动巡检 `.github/workflows/*.yml` 中的 Action 提交哈希并按 `chore(deps)` 前缀提交更新 PR。

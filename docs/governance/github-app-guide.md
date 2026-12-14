@@ -1,6 +1,6 @@
 # LatteFly 组织级私有 GitHub App 注册与安全接入指南
 
-本指南对应 **Sub-issue `#6`**，说明在单人单账户（`janssenkm`）+ `LatteFly` 组织架构下，如何安全注册并按需接入组织级私有 GitHub App（推荐命名：`lattefly-automation`）。
+本指南说明 `LatteFly` 组织已注册的私有 GitHub App **`LatteFly Automation`**（Bot 身份 `lattefly-automation[bot]`，Client ID：`Iv23liNd4DiBIRladdo8`，安装 ID：`192761820`）的权限边界与调用规范。
 
 ---
 

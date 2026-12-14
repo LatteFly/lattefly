@@ -1,5 +1,5 @@
 name: Task
-description: 工程任务、文档改进或父需求的 Sub-issue 子任务
+description: 工程任务、文档改进或父需求的子 Issue（Sub-issue）
 title: "[Task]: "
 type: Task
 body:
@@ -13,7 +13,7 @@ body:
   - type: textarea
     id: acceptance
     attributes:
-      label: 验收标准
+      label: 验收条件
       placeholder: |
         - [ ] 完成项 1
         - [ ] 通过本地与 CI 校验

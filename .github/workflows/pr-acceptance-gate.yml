@@ -50,7 +50,7 @@ jobs:
               return;
             }
 
-            // 剥离 Markdown 代码块（fenced/indented）和 HTML 注释，避免文档示例触发自锁
+            // 剥离 Markdown fenced 代码块与 HTML 注释，避免文档示例触发自锁（保留缩进嵌套任务列表）
             function stripCodeAndComments(text, stripHtmlComments = false) {
               if (!text) return "";
               let out = text.replace(/\r\n/g, "\n");
@@ -59,10 +59,6 @@ jobs:
               if (stripHtmlComments) {
                 out = out.replace(/<!--[\s\S]*?-->/g, "\n");
               }
-              out = out
-                .split("\n")
-                .filter((line) => !/^(?: {4}|\t)/.test(line))
-                .join("\n");
               return out;
             }
 
