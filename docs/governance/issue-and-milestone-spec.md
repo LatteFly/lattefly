@@ -67,10 +67,10 @@
 ### 6. 里程碑收官总结与 `README.md` 更新规范
 根目录 `README.md` 定位为**项目宣传与阶段进度汇报**（产品定位、核心亮点、安装/使用说明、规范入口、当前活跃里程碑进度与已收官里程碑成果摘要）；内部细则留存 `docs/governance/`，不在 `README.md` 堆砌流程条文。
 
-关闭任何 Milestone 前，必须依次完成以下 5 步收官动作：
-1. **核对清零**：确认当前 Milestone 下所有必需 Issue 均已关闭，非阻塞后续想法已移入 `Backlog` 或下一里程碑；
-2. **沉淀阶段总结**：在收官 Issue（单主题总控父 Issue 或收口 `[Task](release)`）评论区写出阶段总结，涵盖核心交付清单、关键验证/基准结论、已知局限与转 `Backlog` 项；
-3. **同步更新 `README.md`**：提交收官 PR 更新根目录 `README.md`（刷新项目宣传描述、沉淀刚收官里程碑的成果摘要、更新当前活跃里程碑状态），等待 `main` 分支 CI 全绿；
+关闭任何 Milestone 前，必须依次完成以下 5 步收官动作（**解决收官 PR 与 `Acceptance Gate` 的 Open Issue 门禁衔接**）：
+1. **核对实施项清零（保留 1 个收官 Issue 为 Open）**：确认当前 Milestone 下**除最终收官 Issue（单主题里程碑的总控父 Issue 如 `#21`，或多模块里程碑的收口 `[Task](release)`）外**，其余必需实施 Issue 均已关闭，非阻塞后续想法已移入 `Backlog` 或下一里程碑；
+2. **沉淀阶段总结**：在仍处于 Open 的收官 Issue 评论区写出阶段总结，涵盖核心交付清单、关键验证/基准结论、已知局限与转 `Backlog` 项；
+3. **同步更新 `README.md` 并关闭收官 Issue**：提交收官 PR 更新根目录 `README.md`（刷新项目宣传描述、沉淀刚收官里程碑的成果摘要、更新当前活跃里程碑状态），正文显式使用 **`Closes #<收官Issue编号>`**（满足 `Acceptance Gate` 须关联本仓 Open Issue 的规则），等待 `main` 分支 CI 全绿并合入后自动关闭收官 Issue；
 4. **发版打 Tag（若对应正式版本 `vX.Y.Z`）**：按 `docs/governance/cli-workflow.md` 推送签名 Tag 触发 Draft-first Release；
 5. **确认关闭与永久留档**：经用户确认后将 Milestone 状态置为 `closed`。**已关闭 Milestone 永久留档在 GitHub `Closed` 列表中用于历史追溯，严禁删除。**
 
@@ -97,11 +97,27 @@
    - **轻重与排期** → 只用组织原生 **Issue Fields**（`Priority`：`Urgent`/`High`/`Medium`/`Low`；`Effort`：`High`/`Medium`/`Low`；`Start date`；`Target date`）；
    - **标签** → 严格保留 GitHub 官方默认 10 标签。
 
+### 验收清单职责统一口径与跨入口最低正文要求
+1. **验收清单职责分离（不重复双份维护）**：
+   - **Issue**：保存原始需求、范围边界与验收标准（无需在关闭后机械回填正文的 `- [ ]` 勾选项）；
+   - **PR**：保存逐项完成勾选（`- [x]`）与实际运行的命令/测试验证记录；
+   - **`Spike` / 无 PR `Design`**：在评论区（及 `docs/spikes/` / `docs/design/`）沉淀最终结论与定稿引用；
+   - **收官父 Issue**：在评论区沉淀阶段总结与转 `Backlog` 项。
+2. **网页表单 / CLI / API 建单最低正文要素**：
+
+| Issue Type | 最低正文要求 |
+| :--- | :--- |
+| **`Feature`** | 目标、范围边界、验收条件 |
+| **`Task`** | 任务目标、交付物、验收条件 |
+| **`Bug`** | 运行环境、复现步骤、实际结果与预期结果 |
+| **`Design`** | 设计范围、定稿产物路径、契约冻结条件 |
+| **`Spike`** | 待验证问题、时间盒、L1/L2 实验方式、结论去向 |
+
 ---
 
-## 三、GitHub 原生 Issue 状态流转（7 状态机）
+## 三、GitHub 原生 Issue 状态流转与原生阻塞依赖
 
-本仓直接使用 GitHub 2026 原生 **Issue Statuses**，配合仓库看板（Repository Boards）视图管理进度：
+本仓直接使用 GitHub 2026 原生 **Issue Statuses** 与原生 **Issue Dependencies（`blocked_by` / `blocking`）**，配合仓库看板（Repository Boards）视图管理进度：
 
 ```text
 Backlog ──(分配负责人/排期)──▶ Todo ──(切分支开工)──▶ In progress ──(开 Ready PR)──▶ In review ──(合并/验收)──▶ Done
@@ -111,9 +127,15 @@ Backlog ──(分配负责人/排期)──▶ Todo ──(切分支开工)─�
 
 - **`Backlog`**：已登记待评估（未分配负责人）。
 - **`Todo`**：已分配负责人、边界清楚、纳入排期。
-- **`In progress`**：开工开发（关联 Draft PR 时原生触发；单人直接切分支开发时由 CLI/AI 执行 `PATCH status="In progress"`）。
+- **`In progress`**：开工开发（关联 Draft PR 时原生触发；单人直接切分支开发时由 CLI/AI 执行 `PATCH status="In progress"`；父 `Feature` 下首个子项开工时联动置为 `In progress`；若开发任务暂缓搁置，回退至 `Todo` 并备注原因）。
 - **`In review`**：PR 已提交且为 Ready for review，等待门禁与审查。
 - **`Done`** / **`Not planned`** / **`Duplicate`**：已关闭终态（PR 合并通过 `Closes #N` 自动设为 `Done`）。
+
+### 原生 Issue Dependencies（`blocked_by`）轻量使用细则
+1. **与 Sub-issues 严格正交**：`Sub-issues` 表达层级归属（父包含子），`blocked_by` 仅表达**实质性的前后置执行阻塞**（如未冻结契约无法开工编码），**禁止过度连线**（同父下无强依赖的子项保持无阻塞，支持多 AI 并行）。
+2. **外部阻塞不造状态标签**：等待第三方授权、苹果/微软商店审核或硬件到货等外部阻塞，一律保持原生 Status（如 `Todo` / `In progress`）并在评论区留痕，严禁自建 `status:blocked` 标签。
+3. **开工前软检查**：切分支开工前通过 API 检查当前 Issue 的 `blocked_by` 列表；若存在未关闭阻塞项，须先确认阻塞是否已解决或调整开工顺序（作为研发软提醒，不增加 CI 硬门禁）。
+4. **`M1` 原生 `blocked_by` 实测配置**：已在 `M1` 真实配置并 API 回读验证——`#24`、`#25` 均仅 `blocked_by #23`（可并行推进）；`#26` 配置 `blocked_by #23, #24, #32`（需待工程骨架与工作台 Design 契约冻结后再编码）。
 
 ---
 

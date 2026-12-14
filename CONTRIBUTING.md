@@ -42,10 +42,10 @@ git config user.email "<你的 GitHub 隐私邮箱>"
 - 主里程碑使用整数编号（`M0`、`M1`、`M2`...），已关闭里程碑绝不重开；后续成组补充或修正统一新建一层小数里程碑（`M0.1`、`M0.2`...）或新开版本补丁里程碑。
 - 孤立的零星小修走**档位 1（无里程碑单 Issue + 单 PR 直修）**；未关闭里程碑仅允许追加为完成既定目标所需的漏项或阻塞 Bug，非阻塞新想法留在 `Backlog` 或排入下一里程碑。
 - **父 Issue 层级边界**：单主题/小型里程碑（子项 ≤ 6）允许建 1 个总控父 Issue；多模块业务里程碑直接并列建多个模块级父 `Feature`，发版/联调收口按需建 `[Task](release)`。
-- **里程碑收官与 `README.md` 同步**：关闭 Milestone 前须完成阶段总结，并通过 PR 同步更新根目录 `README.md`（项目宣传与进度汇报）；已关闭 Milestone 永久保留在 GitHub `Closed` 列表，不删除。
+- **里程碑收官与 `README.md` 同步**：关闭 Milestone 前保持 1 个收官 Issue 为 Open，待其余实施项全部关闭后在该收官 Issue 评论区完成阶段总结，并通过 `README.md` 收官 PR 使用 `Closes #<收官Issue>` 自动关闭它；已关闭 Milestone 永久保留在 GitHub `Closed` 列表，不删除。
 
 ### 3. 创建分支、Issue Status 流转与开发
-- 在 Issue 页面点击右侧 **Create a branch**（或命令行 `git checkout -b <issue-id>-<short-slug>`），并将 Issue Status 更新为 `In progress`。
+- 开工前先检查原生 Issue Dependencies（`blocked_by`）确认不存在未关闭的前置阻塞项；随后在 Issue 页面点击右侧 **Create a branch**（或命令行 `git checkout -b <issue-id>-<short-slug>`），并将 Issue Status 更新为 `In progress`。
 - 遵循 `AGENTS.md` 中的工程与文档规范，本地草稿放 `/staging/` 本地工作台（`staging/<Milestone>/<issue-id>-<short-slug>/`），完成开发与本地验证。
 
 ### 4. 提交 PR 与 Auto-Merge（自动合并）放行

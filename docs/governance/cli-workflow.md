@@ -30,15 +30,26 @@ gh api --method POST /repos/LatteFly/lattefly/milestones \
 ```
 
 ### 2. 创建带原生 Issue Type 的 Issue
+> 注意：Bash 中双引号内的 `\n` 不会被自动转义为换行；多行 Markdown 正文请使用 `$'...'`（ANSI-C quoting）或 Here Document（`<<'EOF'`）。
+
 ```bash
 # 创建 Feature / Bug / Task / Design / Spike（零星小修可省略 milestone 字段）
+BODY=$(cat <<'EOF'
+## 目标
+...
+
+## 验收条件
+- [ ] 验收项 1
+EOF
+)
+
 gh api --method POST /repos/LatteFly/lattefly/issues \
   -f title="[Feature](ui): 支持多语言界面切换" \
   -f type="Feature" \
   -F milestone=3 \
   -f "assignees[]=janssenkm" \
   -f "labels[]=enhancement" \
-  -f body="## 背景\n...\n\n## 验收条件\n- [ ] 验收项 1"
+  -f body="$BODY"
 ```
 
 ### 3. 挂载原生子 Issue（Sub-issue）
@@ -50,12 +61,34 @@ gh api --method POST /repos/LatteFly/lattefly/issues/10/sub_issues \
   -F sub_issue_id="$SUB_DB_ID"
 ```
 
+### 4. 挂载、查询与移除原生 Issue Dependencies（`blocked_by`）
+> 注意：挂载/移除时传入的 `issue_id` 同样必须是阻塞方 Issue 的**全局数据库整数 `.id`**（用 `-F` 传整数）。
+
+```bash
+# 1. 查询某 Issue 的阻塞项（若返回非空且含 open 项，开工前须先核对）
+gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
+  /repos/LatteFly/lattefly/issues/26/dependencies/blocked_by --jq '.[] | {number, state, title}'
+
+# 2. 为 #26 添加被 #32 阻塞关系
+BLOCKER_DB_ID=$(gh api /repos/LatteFly/lattefly/issues/32 --jq '.id')
+gh api --method POST -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
+  /repos/LatteFly/lattefly/issues/26/dependencies/blocked_by -F issue_id="$BLOCKER_DB_ID"
+
+# 3. 解除阻塞关系
+gh api --method DELETE -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
+  "/repos/LatteFly/lattefly/issues/26/dependencies/blocked_by/${BLOCKER_DB_ID}"
+```
+
 ---
 
 ## 三、分支开发与 Auto-Merge（自动合并）放行
 
-### 1. 基于最新 `main` 切分支并推进 Issue Status
+### 1. 检查阻塞依赖、切分支并推进 Issue Status
 ```bash
+# 开工前软检查当前 Issue 是否仍有未关闭的 blocked_by 阻塞项
+gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
+  /repos/LatteFly/lattefly/issues/12/dependencies/blocked_by --jq '.[] | select(.state == "open") | {number, title}'
+
 # 切分支开工前将原生 Issue Status 更新为 In progress
 gh api --method PATCH -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
   /repos/LatteFly/lattefly/issues/12 -f status="In progress" --jq '{number, status}'
@@ -99,10 +132,10 @@ gh pr merge --squash --delete-branch
 
 ## 四、里程碑收官与版本发布（Immutable Releases）
 
-当 Milestone 下所有必需 Issue 关闭且 `main` 全绿后，按以下顺序收官：
+当 Milestone 下**除最终收官 Issue 外**所有必需实施 Issue 关闭且 `main` 全绿后，按以下顺序收官：
 
-1. **沉淀阶段总结**：在收官 Issue（单主题总控父 Issue 或收口 `[Task](release)`）评论区写出交付清单、关键验证结论与转 `Backlog` 项。
-2. **同步更新 `README.md`**：提交收官 PR 更新根目录 `README.md` 的项目宣传与阶段进度汇报并合入 `main`。
+1. **沉淀阶段总结**：在仍处于 Open 的收官 Issue（单主题总控父 Issue 如 `#21`，或收口 `[Task](release)`）评论区写出交付清单、关键验证结论与转 `Backlog` 项。
+2. **同步更新 `README.md` 并关闭收官 Issue**：提交收官 PR 更新根目录 `README.md` 的项目宣传与阶段进度汇报，正文显式写 `Closes #<收官Issue>`，合并至 `main` 后自动关闭收官 Issue。
 3. **发版打 Tag（仅发版里程碑）**：推送符合严格 SemVer 的签名 Tag（`v*.*.*`），由 `.github/workflows/release.yml` 自动执行 **Draft-first** 发布并锁定为 **Immutable Release**（`semver-tag-protection` 禁止删除或覆盖已发布 Tag）：
 
 ```bash
