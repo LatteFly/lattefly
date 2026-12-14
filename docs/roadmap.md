@@ -32,13 +32,13 @@
 
 ## 二、平台分发矩阵、商店沙箱与鸿蒙/移动端策略
 
-### 1. 桌面主线分发矩阵（AMD64 + ARM64 最新版）
+### 1. 桌面主线分发矩阵（分系统与架构版本基线）
 
-| 操作系统 | 支持架构 | 直装分发产物 | 应用商店合规产物 |
+| 操作系统 | 支持架构与版本基线 | 直装分发产物 | 应用商店合规产物 |
 | :--- | :--- | :--- | :--- |
-| **Windows** | AMD64 + ARM64 | 原生安装包（MSI / NSIS） | Microsoft Store（MSIX） |
-| **Linux** | AMD64 + ARM64 | Tarball / AppImage / DEB / RPM | Snapcraft（snapd）+ Flathub（Flatpak） |
-| **macOS** | AMD64 + ARM64 | Notarized DMG | Mac App Store（MAS） |
+| **Windows** | AMD64 + ARM64（Windows 11 最新稳定版） | 原生安装包（MSI / NSIS） | Microsoft Store（MSIX） |
+| **Linux** | AMD64 + ARM64（主流最新 LTS 发行版，CI 基线 Ubuntu 24.04） | Tarball / AppImage / DEB / RPM | Snapcraft（snapd）+ Flathub（Flatpak） |
+| **macOS** | **ARM64**：支持最新 macOS 27+（向下兼容 26）<br/>**AMD64**：兼容支持截至 Intel 最终版 macOS 26（Tahoe） | Notarized DMG | Mac App Store（MAS） |
 
 ### 2. 商店沙箱应对策略
 
@@ -148,8 +148,8 @@ crates/
    ```
    子模块文件组织统一采用 Rust 2021/2024 现代规范 **`<module>.rs` + `<module>/` 目录**（禁用老旧 `mod.rs`）。
 3. **代码洁癖硬约束**：
-   - Workspace 默认启用 `#![forbid(unsafe_code)]`，仅 `ltf-mem`、`ltf-keyring`、`ltf-ffi` 经对应 ADR 批准后可局部受控使用 `unsafe` 并必须附完整 `// SAFETY:` 说明；
-   - CI 接入 `cargo-deny` 与分层依赖门禁，严禁隐式引入未审批的 C/C++ `-sys` 动态库依赖。
+   - Workspace 统一配置 `unsafe_code = "deny"`（覆盖 lib、`tests/`、`examples/`、`benches/` 与 `build.rs` 全编译目标），CI 强制检查每个成员 `Cargo.toml` 继承 `[lints] workspace = true` 且未覆盖降级，并禁止除 `ltf-mem`、`ltf-keyring`、`ltf-ffi` 三个白名单 Crate 受控模块（须附完整 `// SAFETY:` 说明）之外的任意文件降低 `unsafe_code` 等级（`allow`/`warn`/`expect` 等）；非白名单 Crate 的 `src/lib.rs` 可叠加显式 `#![forbid(unsafe_code)]`；
+   - CI 接入 `cargo-deny` 与 `cargo metadata` 门禁，严禁隐式引入未审批的 C/C++ `-sys`/`links`/`cc` 原生依赖与跨层/跨域逆向依赖。
 
 ---
 
@@ -159,12 +159,12 @@ crates/
 
 - **3 层密钥架构（跨端统一主密钥 + 硬件自动包裹，无需在 Windows/iOS 各自手动设业务 KEY）**：
   1. **跨端统一层（Vault Master Key, VMK）**：用户仅维护一套主密码（+ 离线 Recovery Key），经 **Argon2id** 派生 KEK 解包 VMK；每条资产、凭据、笔记和同步块采用独立随机 DEK 做信封加密（**XChaCha20-Poly1305** 或 **AES-256-GCM**，AAD 绑定对象 ID 与版本号防篡改）。
-  2. **本机硬件包裹层（Device Hardware Wrapping Key）**：各端自动调用本机安全硬件保护已解锁的 VMK——Windows 使用 **TPM 2.0 (CNG) / Windows Hello / Credential Manager**，macOS/iOS 使用 **Secure Enclave + Keychain**，Linux 使用 **TPM 2.0 / Secret Service**。硬件密钥不可导出，日常由系统生物识别/PIN 免输主密解锁。
-  3. **设备身份层（Device Identity Keypair）**：每台设备首次初始化生成独立 Ed25519 密钥对，用于局域网同步配对认证及未来服务端设备管理与吊销。
+  2. **本机硬件包裹层（Device Key Wrapping）**：严格区分 **Tier-A（硬件级强制用户验证）**（Win TPM 2.0/CNG + Windows Hello、macOS/iOS Secure Enclave + Keychain 访问控制、Linux TPM 2.0）与 **Tier-B（纯软件系统凭据库回退）**（Credential Manager、无 TPM 的 Secret Service）。无可用 Tier-A 硬件安全模块时，**默认拒绝免密持久化 VMK**（须用户阅读风险警告并显式勾选才可缓存）；严禁静默降级。
+  3. **设备身份层（Device Identity Keypair）**：每台设备首次初始化生成独立 Ed25519 密钥对，用于局域网同步配对认证及未来服务端设备审计与单设备吊销；如需剥夺已吊销设备对后续数据的解密能力，须同步触发 VMK 密钥换代（Key Rotation）。
 - **独立凭据管理中心（严禁读取本地 `~/.ssh`）**：
-  - 默认**绝不读取也不写入**宿主机的 `~/.ssh/config`、`~/.ssh/id_*` 或 `~/.ssh/known_hosts`；
-  - 仅支持显式手动导入（选文件或粘贴内容后立即信封加密入库，不保留外部路径依赖）；
-  - 主机指纹库（Known Hosts）内置于加密 Vault 并随多端同步，指纹变更强制阻断告警；
+  - **绝对禁止读取或写入**宿主机的 `~/.ssh/config`、`~/.ssh/id_*` 或 `~/.ssh/known_hosts`（无配置例外），严禁静默连接外部 `SSH_AUTH_SOCK`；
+  - 仅支持显式手动导入：私钥通过原生 File Picker 或「从系统剪贴板导入」由 Rust 直接读入 `zeroize` 容器加密入库（**100% 不经过 Dart 堆**）；
+  - 主机指纹库（Known Hosts）内置于加密 Vault 并随多端同步，首次建连禁止静默信任（TOFU 须人工确认），指纹变更强制硬阻断告警；
   - 凭据作为一等公民独立管理（SSH 密钥、密码、TOTP、SSH 证书、DB TLS 证书、云/网盘 Token、AI Key），支持资产复用与集中轮换。
 
 ### 2. 独立隧道管理中心与资产目录树（`ltf-tunnel` / `ltf-asset`）
@@ -197,9 +197,10 @@ crates/
 - **Capability Trait 与纯 Rust 主打自研策略**：
   - 通过 Trait 严格区分**通用能力**（连接/隧道复用/对象树/查询执行/导入导出/审计）与**分类专属能力**（关系型 DDL/外键/ER 图/事务；KV TTL/大 Key/PubSub；文档聚合管道；时序降采样；空间 SRID/CRS、空间索引、几何合法性检查与轻量二维矢量预览）；
   - **坚持纯 Rust 代码洁癖（可拉长周期自研，主线不依赖闭源 C 动态库）**：
-    - 成熟纯 Rust 线协议优先交付（PG/MySQL/SQLite/MSSQL/Redis/MongoDB/ClickHouse/TDengine + 国产 PG/MySQL 兼容系独立方言包）；
-    - 空间数据库：`M7` 交付 PostGIS、纯 Rust 自研 GeoPackage、纯 Rust 自研 FileGDB（只读引擎一期）、现代 Enterprise Geodatabase（直连底层 PG/MSSQL/Oracle 解析 `sde_*`/`gdb_items` 元数据与空间几何；已废弃的旧版 5151 专有闭源服务协议不卡死主线，按需另开 Spike）；
-    - 重型闭源协议纯 Rust 自研（Oracle TNS、达梦 DM 原生线协议、FileGDB 写入）单独划入长周期里程碑 **`M13`** 分阶段攻克。
+    - **100% 纯 Rust 主打自研（绝不静态链接 `libsqlite3` 等 C 库，可拉长周期）**：
+      - 远程主线（`M5`–`M6`）：PG/MySQL/MSSQL/Redis/MongoDB/ClickHouse/TDengine 等纯 Rust 异步线协议主力 + 国产 PG/MySQL 兼容系独立方言包；SQLite 为 **100% 纯 Rust 本地嵌入式进程内引擎**（`spawn_blocking` + `ltf-platform` 沙箱授权），随纯 Rust 引擎成熟度渐进完善；
+      - 空间数据库（`M7`）：交付 PostGIS、纯 Rust 自研 GeoPackage（复用纯 Rust SQLite）、纯 Rust 自研 FileGDB（只读引擎一期）、现代 Enterprise Geodatabase（**`M7` 限定直连 PG / SQL Server 解析 `sde_*`/`gdb_items` 元数据与空间几何**；Oracle 与达梦空间扩展随 `M13` 验收；已废弃的旧版 5151 专有闭源服务协议不卡死主线）；
+      - 重型闭源协议纯 Rust 自研（Oracle TNS、达梦 DM 原生线协议、Oracle/达梦空间直连与 FileGDB 写入）单独划入长周期里程碑 **`M13`** 分阶段攻克。
 
 ### 5. 模型图引擎、笔记大文本、强门禁 AI 与零知识同步
 
@@ -218,7 +219,7 @@ crates/
 - **主题清单**：Google Material（浅色/深色默认主题）+ 复古系列（Windows 3.1、Windows 98、Windows XP、Windows 10 经典 Metro/Fluent、早期 Classic Mac，均严格保持零布局位移）。
 - **三层目录落位（设计文档、令牌数据、绘制代码分离）**：
   1. `docs/design/`：存放工作台信息架构（`design-system.md`）、各主题视觉对比度规范（`themes/*.md`）以及各业务域在 Google Stitch **Pin 定稿**后的交互规范与契约文档（`features/<domain>.md`），过程草图与大尺寸参考图统一放 `staging/` 不入库；
-  2. `crates/app/ltf-theme-spec/` + `assets/themes/*.toml`：跨端主题契约与声明式纯数据主题包（单一事实来源），供 Rust 终端（`ltf-term-vt`）、ER 模型图（`ltf-graph-layout`）与 Flutter UI 共享同一套色板和对比度校验；
+  2. `crates/app/ltf-theme-spec/` + `assets/themes/*.toml`：跨端主题契约与声明式纯数据主题包（单一事实来源）；`ltf-theme-spec` 位于 L4，由 `ltf-runtime` / `ltf-ffi` 与 Flutter UI 统一读取并向 L3 终端（`ltf-term-vt` 索引模式）与模型图（`ltf-graph-layout`）完成色板映射，L3 严禁逆向依赖 L4；
   3. `ui/lib/theme/`（含 `chrome/`）+ `ui/test/golden/`：承载皮肤绘制（如 Material 圆角阴影与 Win98 3D 凸起边框 `ChromePainter`）及坐标/Golden 回归测试，业务页面禁止出现硬编码颜色、字号、间距与文本。
 - **三阶段里程碑节奏**：
   1. **`M1`（底座与母版）**：定稿主工作台信息架构与冻结 `LayoutMetrics`（`docs/design/design-system.md`），交付默认 Google Material 浅/深色主题与三类字体底座，并用 **1 个复古控件皮肤探针（如 Win98 3D 边框按钮与面板框）**跑通 `ChromePainter` 抽象与零布局位移验证；
@@ -233,21 +234,21 @@ crates/
 
 | 里程碑 | 版本 | 单一核心主战场 | 关键交付与对应 Crate |
 | :--- | :--- | :--- | :--- |
-| **`M1`** | `v0.1.0` | **蓝图、核心 ADR、Crate 骨架与性能 Spike** | `docs/roadmap.md`；`ADR-1`~`ADR-6`；`docs/design/design-system.md`；`ltf-*` 五层 Workspace 骨架与依赖/安全 CI；Flutter 三端壳（AMD64/ARM64 + 中英 l10n）；空转与百万行表格性能 Spike；主题底座（`assets/themes/*.toml` + 三类字体 + Google Material 明暗 + 1 个复古皮肤探针验证零布局位移） |
-| **`M2`** | `v0.2.0` | **零知识 Vault、独立凭据中心与资产树** | `ltf-crypto`、`ltf-keyring`（TPM/SE/SecretService 自动解包）、`ltf-vault`（严禁读 `~/.ssh`、内置加密 Known Hosts）、`ltf-asset`（目录树与属性继承） |
+| **`M1`** | `v0.1.0` | **蓝图、核心 ADR、Crate 骨架与性能 Spike** | `docs/roadmap.md`；`ADR-1`~`ADR-6`；`docs/design/design-system.md`；`ltf-*` 五层 Workspace 骨架与依赖/安全 CI；Flutter 三端壳（按架构版本基线 + 中英 l10n）；空转与零拷贝/百万行表格性能 Spike；主题底座（`assets/themes/*.toml` + 三类字体 + Google Material 明暗 + 1 个复古皮肤探针验证零布局位移） |
+| **`M2`** | `v0.2.0` | **零知识 Vault、独立凭据中心与资产树** | `ltf-crypto`、`ltf-keyring`（Tier-A 硬件验证 / Tier-B 显式确认回退）、`ltf-vault`（严禁读 `~/.ssh`、内置加密 Known Hosts、零 Dart 堆私钥导入）、`ltf-asset`（目录树与属性继承） |
 | **`M3`** | `v0.3.0` | **隧道链（节点主备）、SSH 终端与串口** | `ltf-tunnel`（多跳链 + 任意节点主备 + 默认关自动回切 + 虚拟通道/端口映射）；`ltf-term-vt` + `ltf-remote-ssh`（调和/纯色终端）；`ltf-remote-serial`（**首个可日常自用版**） |
 | **`M4`** | `v0.4.0` | **双面板远程文件管理与 VFS** | `ltf-vfs-*`：左右双面板（队列/断点续传/限速/对比）；SFTP、Local、WebDAV、S3、SMB/CIFS、Google Drive / Dropbox / 123pan；NFS/AFS 前置 Spike |
-| **`M5`** | `v0.5.0` | **数据库底座、关系型主线与百万行表格** | `ltf-db-core`、`ltf-db-sql`、`ltf-db-drv-rdbms`：Capability Trait、列式零拷贝表格（表格字体）、SQL 编辑器；PG/MySQL/SQLite/MSSQL + 国产 PG/MySQL 兼容方言 |
+| **`M5`** | `v0.5.0` | **数据库底座、关系型主线与百万行表格** | `ltf-db-core`、`ltf-db-sql`、`ltf-db-drv-rdbms`：Capability Trait、列式零拷贝表格（表格字体）、SQL 编辑器；PG/MySQL/MSSQL + 100% 纯 Rust 嵌入式 SQLite + 国产 PG/MySQL 兼容方言 |
 | **`M6`** | `v0.6.0` | **非关系型数据库（KV / 文档 / 时序 / OLAP）** | `ltf-db-drv-nosql`：Redis/Valkey/etcd、MongoDB、TDengine/InfluxDB、ClickHouse/Doris/StarRocks 及各自专属视图 |
-| **`M7`** | `v0.7.0` | **空间数据库（GIS）纯 Rust 引擎** | `ltf-db-spatial`、`ltf-db-drv-spatial`：PostGIS、纯 Rust GeoPackage、纯 Rust FileGDB（只读）、Enterprise Geodatabase（ArcSDE 元数据层）、二维矢量预览与空间格式互转 |
+| **`M7`** | `v0.7.0` | **空间数据库（GIS）纯 Rust 引擎** | `ltf-db-spatial`、`ltf-db-drv-spatial`：PostGIS、纯 Rust GeoPackage、纯 Rust FileGDB（只读）、Enterprise Geodatabase（限定 PG/SQL Server 元数据层）、二维矢量预览与空间格式互转 |
 | **`M8`** | `v0.8.0` | **数据库模型图与 ER 引擎** | `ltf-graph-core`、`ltf-graph-layout`：ER 图 / 文档结构图 / 空间要素模型图；分组 + **锁定部分节点后自动排列**；多算法布局 + 正交避障 + R-Tree/LOD + 逆向 DDL |
 | **`M9`** | `v0.9.0` | **关联资产笔记与 EmEditor 级大文本** | `ltf-text-engine`（`mmap` + Piece Table，GB 级秒开）、`ltf-notes`（Notion 风格块笔记）、`ltf-audit`（操作审计脱敏自动入笔记与总结） |
-| **`M10`** | `v0.10.0` | **零知识多端同步** | `ltf-sync-engine`、`ltf-sync-transport`：增量 E2EE 同步、设备认证与冲突解决（WebDAV / FTPS / S3 / 局域网 mDNS 加密直连） |
+| **`M10`** | `v0.10.0` | **零知识多端同步** | `ltf-sync-engine`、`ltf-sync-transport`：增量 E2EE 同步、高水位抗回滚、设备认证吊销与换代、冲突解决（WebDAV / FTPS / S3 / 局域网 mDNS 加密直连） |
 | **`M11`** | `v0.11.0` | **强门禁 AI 运维与笔记记忆闭环** | `ltf-ai-gate`（凭据零暴露、L0/L1/L2 审批、DLP 脱敏）、`ltf-ai-agent`（云端+本地 LLM、会话存笔记/勾选笔记载记忆） |
 | **`M12`** | `v0.12.0` | **纯 Rust RDP/VNC 与复古主题包** | `ltf-remote-gui`（零拷贝纹理上屏，复用隧道链）；Win3.1 / Win98 / WinXP / Win10 经典 Metro·Fluent / 早期 Mac 完整复古主题（零布局位移） |
-| **`M13`** | `v0.13.0` | **纯 Rust 自研重型数据库驱动攻坚** | `ltf-db-drv-native`：长周期纯 Rust 自研 Oracle (TNS)、达梦 (DM) 原生线协议与 FileGDB 写入扩展 |
-| **`M14`** | `v1.0.0` | **全商店合规打包与 1.0 正式封板** | Windows（直装+MSIX）、Linux（直装+Snap+Flatpak）、macOS（Notarized DMG+MAS）AMD64+ARM64 全矩阵构建签名、全链路安全审计与五要素压测验收 |
+| **`M13`** | `v0.13.0` | **纯 Rust 自研重型数据库驱动攻坚** | `ltf-db-drv-native`：长周期纯 Rust 自研 Oracle (TNS)、达梦 (DM) 原生线协议、Oracle/达梦空间元数据直连与 FileGDB 写入扩展 |
+| **`M14`** | `v1.0.0` | **全商店合规打包与 1.0 正式封板** | Windows（直装+MSIX，AMD64+ARM64）、Linux（直装+Snap+Flatpak，AMD64+ARM64）、macOS（DMG+MAS，ARM64 27+/26 与 AMD64 截至 macOS 26 Tahoe）构建签名、全链路安全审计与五要素压测验收 |
 
 > **1.0 后独立演进线**：
-> 1. 独立分仓启动 `LatteFly/lattefly-server`（复用 `crates/protocol/`；单仓模块化：仅资产 / 资产+隧道；Team 版与 MSP 多租户版）；
+> 1. 独立分仓启动 `LatteFly/lattefly-server`（通过版本化包发布或本地 SHA-256 clone + `path` 复用 `crates/protocol/`；单仓模块化：仅资产 / 资产+隧道；Team 版与 MSP 多租户版）；
 > 2. 启动鸿蒙（HarmonyOS NEXT）技术路线 Spike 与移动端（iOS / Android）专项适配。
