@@ -6,7 +6,7 @@
 
 ## 一、背景与待解决的问题
 
-LatteFly 规划在桌面端覆盖 Windows（直装 + MSIX）、Linux（直装 + Snap + Flatpak）、macOS（Notarized DMG + Mac App Store MAS）三大系统的 AMD64 与 ARM64 最新版。多渠道分发与后续跨端/服务端演进带来三个必须尽早定界的架构问题：
+LatteFly 规划在桌面端覆盖 Windows（直装 + MSIX，AMD64 + ARM64 最新版）、Linux（直装 + Snap + Flatpak，AMD64 + ARM64 最新 LTS）与 macOS（Notarized DMG + Mac App Store MAS；ARM64 最新 macOS 27+/26，AMD64 兼容支持截至 Intel 最终版 macOS 26 Tahoe）。多渠道分发与后续跨端/服务端演进带来三个必须尽早定界的架构问题：
 
 1. **应用商店沙箱差异巨大**：MAS 强制 App Sandbox（禁读 `~/.ssh`、禁外调系统二进制、限制串口与设备访问），MSIX 存在文件系统与注册表虚拟化，Flatpak 与 Snap 受 XDG Desktop Portal 与接口声明约束。若业务代码假设直装环境的完整宿主权限，商店版将无法过审或运行异常。
 2. **鸿蒙（HarmonyOS NEXT / OpenHarmony）冲击评估**：Flutter 官方尚未原生支持鸿蒙。若在桌面端主线早期直接跟进社区分支，会拖慢 `M1`–`M14` 节奏；若放任 Rust 核心层绑定桌面专属 C 库，又会导致未来向鸿蒙或移动端迁移时无法复用核心引擎。

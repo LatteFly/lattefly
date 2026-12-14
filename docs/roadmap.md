@@ -148,7 +148,7 @@ crates/
    ```
    子模块文件组织统一采用 Rust 2021/2024 现代规范 **`<module>.rs` + `<module>/` 目录**（禁用老旧 `mod.rs`）。
 3. **代码洁癖硬约束**：
-   - Workspace 统一配置 `unsafe_code = "deny"`（覆盖 lib、`tests/`、`examples/`、`benches/` 与 `build.rs` 全编译目标），且 CI 禁止除 `ltf-mem`、`ltf-keyring`、`ltf-ffi` 三个白名单 Crate 受控模块（须附完整 `// SAFETY:` 说明）之外的任意文件出现 `allow(unsafe_code)`；非白名单 Crate 的 `src/lib.rs` 可叠加显式 `#![forbid(unsafe_code)]`；
+   - Workspace 统一配置 `unsafe_code = "deny"`（覆盖 lib、`tests/`、`examples/`、`benches/` 与 `build.rs` 全编译目标），CI 强制检查每个成员 `Cargo.toml` 继承 `[lints] workspace = true` 且未覆盖降级，并禁止除 `ltf-mem`、`ltf-keyring`、`ltf-ffi` 三个白名单 Crate 受控模块（须附完整 `// SAFETY:` 说明）之外的任意文件降低 `unsafe_code` 等级（`allow`/`warn`/`expect` 等）；非白名单 Crate 的 `src/lib.rs` 可叠加显式 `#![forbid(unsafe_code)]`；
    - CI 接入 `cargo-deny` 与 `cargo metadata` 门禁，严禁隐式引入未审批的 C/C++ `-sys`/`links`/`cc` 原生依赖与跨层/跨域逆向依赖。
 
 ---

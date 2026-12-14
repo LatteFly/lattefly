@@ -69,7 +69,7 @@ LatteFly 面向运维工程师与技术管理人员，数据库管理与开发�
 
 ### 3. 纯 Rust 主打自研三梯队落地策略
 
-全仓数据库 Crate（`crates/domains/db/ltf-db-*`）严格遵守代码洁癖：继承 Workspace `unsafe_code = "deny"` 且全编译目标严禁 `allow(unsafe_code)`（可叠加 `#![forbid(unsafe_code)]`），严禁引入闭源 C 动态库，并通过 CI `cargo-deny` 配合 `cargo metadata`（对齐 `ADR-1` 阻断 `links != null`、`*-sys`、`cc` 与 `bindgen`）门禁自动拦截未审批的 C/C++ 原生绑定（如 `libpq-sys`、`oci-sys`、`gdal-sys`、`odbc-sys`、`libsqlite3-sys` 等）。驱动落地按以下三个梯队分期推进：
+全仓数据库 Crate（`crates/domains/db/ltf-db-*`）严格遵守代码洁癖：强制继承 Workspace `unsafe_code = "deny"`（`[lints] workspace = true`）且全编译目标严禁任何降低 `unsafe_code` 等级的属性（`allow`/`warn`/`expect` 等，可叠加 `#![forbid(unsafe_code)]`），严禁引入闭源 C 动态库，并通过 CI `cargo-deny` 配合 `cargo metadata`（对齐 `ADR-1` 阻断 `links != null`、`*-sys`、`cc` 与 `bindgen`）门禁自动拦截未审批的 C/C++ 原生绑定（如 `libpq-sys`、`oci-sys`、`gdal-sys`、`odbc-sys`、`libsqlite3-sys` 等）。驱动落地按以下三个梯队分期推进：
 
 1. **T1 梯队（`M5`–`M6`）：成熟纯 Rust 协议主力、纯 Rust 嵌入式 SQLite 与方言包**
    - **`M5`（`ltf-db-core`、`ltf-db-sql`、`ltf-db-drv-rdbms`）**：

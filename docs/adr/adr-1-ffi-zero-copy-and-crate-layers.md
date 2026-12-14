@@ -42,8 +42,9 @@ LatteFly 定位为跨平台一体化运维工作台，核心优先级为 **安�
   2. **千表级以上 ER / 模型图（`ltf-graph-layout`）**：R-Tree 空间索引、分组/锁定节点约束布局及正交避障路由全部在 Rust 后台完成；按当前视口矩形裁剪并结合 LOD（细节分级）过滤后，将图元指令编码为紧凑 `Float32List` 批量流发送给 Flutter `LeafRenderObjectWidget` 直接绘制。
   3. **高吞吐终端与远程桌面（`ltf-term-vt` / `ltf-remote-gui`）**：终端 VT100/xterm 状态机驻留 Rust 侧，仅按脏区域增量同步可见单元格网格（颜色字段使用主题色板索引而非重复文本/色值串）；RDP/VNC 在 Rust 侧解码帧缓冲后，通过共享像素缓冲 / GPU External Texture 零拷贝上屏。
   4. **GB 级笔记与超长日志（`ltf-text-engine`）**：Rust 侧以 `mmap` + Piece Table + 异步行偏移索引承载文本，仅按视口起止行号向 Flutter 推送可见行切片，保持恒定低内存。
-  5. **跨 FFI 缓冲区所有权与回收铁律（防 `asTypedList` 悬垂 UAF）**：
-     - **切片数据面**：只允许采用（a）单次线性拷贝（`memcpy`）移交所有权给 Dart `Uint8List`/`Float32List`（零反序列化且彻底隔离生命周期，作为默认模型），或（b）只读引用计数租约（`Arc<SliceBuffer>` + 显式 `release_slice` 释放句柄 + Dart `Finalizer` 兜底）；**严禁将无引用计数保护的 Rust 内部指针经 `asTypedList` 直接暴露给 Dart**。当查询取消、窗口/标签页关闭或 LRU 缓存淘汰发生时，Rust 侧仅注销索引句柄，**不得强制释放仍被活跃租约持有的内存**。
+  5. **跨 FFI 缓冲区所有权与回收铁律（防外部视图与派生视图悬垂 UAF）**：
+     - **默认模型（单次线性拷贝移交所有权）**：切片数据面（`ResultSetHandle` 视口分页、`Float32List` 批量图元、终端可见网格、大文本行切片）**默认采用单次线性拷贝（`memcpy`）直接生成 Dart 托管 `Uint8List`/`Float32List` 移交所有权**。该模型仍免除结构化编解码反序列化开销，且内存生命周期完全交由 Dart GC 托管，彻底消除原视图及其派生 `sublistView` 的跨语言悬垂 UAF 风险；
+     - **零拷贝租约模型（实验备选，须经 `#25` 验证通过后方可启用）**：严禁将“业务层可手动提前释放的 `release_slice`”与“`Finalizer` 自动回收”并存混用。若后续启用只读外部视图租约，**必须将 Rust `Arc<SliceBuffer>` 的唯一最终回收责任绑定到 Dart 原生外部缓冲区的 `NativeFinalizer`**（原视图及其全部派生 `sublistView` 共享同一外部缓冲区引用计数，直至 Dart GC 确认全部视图不可达后才唯一触发递减释放）；外层查询取消、关窗或 LRU 淘汰仅允许以原子幂等标记注销查询句柄，**绝不允许提前释放尚有 Dart 视图可达的原生缓冲区**；
      - **纹理数据面**：External Texture 采用双缓冲/三缓冲帧交换，必须在收到 Flutter `TextureRegistry` 注销完成回调且无渲染线程持有后，方可释放底层像素缓冲。
 
 ### 3. 全仓 `ltf-*` 五层单向依赖金字塔
@@ -135,7 +136,9 @@ crates/
 
 ### 5. 代码洁癖、安全与依赖门禁红线
 
-- **`unsafe` 严格受控（覆盖全编译目标）**：`[workspace.lints.rust]` 统一配置 `unsafe_code = "deny"`（直接覆盖库 `lib`、集成测试 `tests/`、示例 `examples/`、基准 `benches/` 与构建脚本 `build.rs` 全部独立编译目标）。CI 静态门禁强制要求：**除以下 3 个白名单 Crate 在各自对应 ADR 批准后于受控局部模块使用 `unsafe`（须附完整 `// SAFETY:` 注释论证内存与生命周期不变式）外，全仓任何文件（包含所有测试、示例、基准与 `build.rs`）严禁出现 `allow(unsafe_code)`**；非白名单 Crate 的 `src/lib.rs` 顶部亦可叠加显式 `#![forbid(unsafe_code)]`：
+- **`unsafe` 严格受控（覆盖全成员与全编译目标）**：`[workspace.lints.rust]` 统一配置 `unsafe_code = "deny"`（直接覆盖库 `lib`、集成测试 `tests/`、示例 `examples/`、基准 `benches/` 与构建脚本 `build.rs` 全部独立编译目标）。CI 静态门禁必须同时执行两项校验：
+  1. **Workspace Lint 强制继承校验**：验证 Workspace 内**每一个成员 Crate 的 `Cargo.toml`** 均显式配置 `[lints] workspace = true`，且未在成员级 `[lints.rust]` 中覆盖或降级 `unsafe_code` 级别；
+  2. **全仓降级拦截校验**：扫描除以下 3 个白名单 Crate 受控模块（须附完整 `// SAFETY:` 注释论证内存与生命周期不变式）之外的全仓全部源码与独立编译目标（`src/`、`tests/`、`examples/`、`benches/`、`build.rs`），**拦截一切降低 `unsafe_code` 等级的属性或写法**（含 `allow(unsafe_code)`、`warn(unsafe_code)`、`expect(unsafe_code)` 等）；非白名单 Crate 的 `src/lib.rs` 顶部亦可叠加显式 `#![forbid(unsafe_code)]`：
   - `ltf-mem`（`mmap` 映射与零拷贝切片原语——L3 `ltf-text-engine` 严禁自带 `unsafe`，须完全通过 `ltf-mem` 封装消费，且 `ltf-mem` 须在 `// SAFETY:` 中明确应对外部文件截断/并发改写触发 `SIGBUS` 的防护策略，如只读快照校验、句柄锁或异常边界隔离）；
   - `ltf-keyring`（平台原生安全硬件 / Keyring 系统 API 绑定）；
   - `ltf-ffi`（FFI 句柄生命周期与共享纹理/缓冲区边界）。
@@ -153,5 +156,5 @@ crates/
 
 ### 后续落实 Issue
 
-- **`#24`（Workspace 骨架、Flutter 壳与 CI 门禁落地）**：按照本 ADR 搭建 `crates/` 五层目录与全套 `ltf-*` Crate 占位骨架、单 Crate 标准目录、Workspace `unsafe_code = "deny"` lints 与全编译目标 `allow(unsafe_code)` 拦截检查、`cargo-deny` 与 `cargo metadata` 原生绑定/分层依赖/SHA-1 Submodule 门禁脚本以及极薄 Flutter 桌面壳骨架。
-- **`#25`（空转内存与零拷贝通道性能 Spike 实测）**：在桌面三端真实运行环境中实测 Flutter 空转常驻内存基线、FRB v2 控制面调用延迟、`ResultSetHandle` + 扁平 `Uint8List` 视口分页切片与 `Float32List` 图元渲染开销，并**同时实测验证缓冲区释放顺序、并发读取安全性以及真实内存拷贝次数**（确保不同传输模型指标可比）。
+- **`#24`（Workspace 骨架、Flutter 壳与 CI 门禁落地）**：按照本 ADR 搭建 `crates/` 五层目录与全套 `ltf-*` Crate 占位骨架、单 Crate 标准目录、Workspace `unsafe_code = "deny"` lints、全成员 `[lints] workspace = true` 继承检查与全编译目标 `unsafe_code` 降级（`allow`/`warn`/`expect`）拦截、`cargo-deny` 与 `cargo metadata` 原生绑定/分层依赖/SHA-1 Submodule 门禁脚本以及极薄 Flutter 桌面壳骨架。
+- **`#25`（空转内存与零拷贝通道性能 Spike 实测）**：在桌面三端真实运行环境中实测 Flutter 空转常驻内存基线、FRB v2 控制面调用延迟、默认单次线性拷贝移交与备选 `Arc<SliceBuffer>` + `NativeFinalizer` 租约两种模型的 `ResultSetHandle` 视口分页切片与 `Float32List` 图元渲染开销；租约模式启用前须在 `#25` 专项验证**只读访问限制、派生视图（`sublistView`）跨释放存活期、重复释放幂等性以及真实内存拷贝次数**（确保不同传输模型指标可比）。
