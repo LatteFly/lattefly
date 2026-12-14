@@ -229,11 +229,11 @@ crates/
 
 ## 五、细粒度里程碑规划（`M1` – `M14`）与防遗忘机制
 
-遵循「**小步快跑、每次只打一个主战场**」原则拆分主线里程碑；GitHub 上同时保持 `open` 的 Milestone 不超过 **2 个**，每完成并关闭一个里程碑，严格对照下表启动下一里程碑。
+遵循「**小步快跑、每次只打一个主战场**」原则拆分主线里程碑；GitHub 上同时保持 `open` 的 Milestone 不超过 **2 个**，每完成并关闭一个里程碑，严格对照下表启动下一里程碑。全仓业务与治理编号（`M1`、`ADR-1`、`#1`）统一采用不补零自然数，ADR 文件命名为 `adr-<N>-<slug>.md`（ISO-8601 日期、十六进制哈希/色值与时间戳迁移脚本除外）。
 
 | 里程碑 | 版本 | 单一核心主战场 | 关键交付与对应 Crate |
 | :--- | :--- | :--- | :--- |
-| **`M1`** | `v0.1.0` | **蓝图、核心 ADR、Crate 骨架与性能 Spike** | `docs/roadmap.md`；`ADR-0001`~`0006`；`docs/design/design-system.md`；`ltf-*` 五层 Workspace 骨架与依赖/安全 CI；Flutter 三端壳（AMD64/ARM64 + 中英 l10n）；空转与百万行表格性能 Spike；主题底座（`assets/themes/*.toml` + 三类字体 + Google Material 明暗 + 1 个复古皮肤探针验证零布局位移） |
+| **`M1`** | `v0.1.0` | **蓝图、核心 ADR、Crate 骨架与性能 Spike** | `docs/roadmap.md`；`ADR-1`~`ADR-6`；`docs/design/design-system.md`；`ltf-*` 五层 Workspace 骨架与依赖/安全 CI；Flutter 三端壳（AMD64/ARM64 + 中英 l10n）；空转与百万行表格性能 Spike；主题底座（`assets/themes/*.toml` + 三类字体 + Google Material 明暗 + 1 个复古皮肤探针验证零布局位移） |
 | **`M2`** | `v0.2.0` | **零知识 Vault、独立凭据中心与资产树** | `ltf-crypto`、`ltf-keyring`（TPM/SE/SecretService 自动解包）、`ltf-vault`（严禁读 `~/.ssh`、内置加密 Known Hosts）、`ltf-asset`（目录树与属性继承） |
 | **`M3`** | `v0.3.0` | **隧道链（节点主备）、SSH 终端与串口** | `ltf-tunnel`（多跳链 + 任意节点主备 + 默认关自动回切 + 虚拟通道/端口映射）；`ltf-term-vt` + `ltf-remote-ssh`（调和/纯色终端）；`ltf-remote-serial`（**首个可日常自用版**） |
 | **`M4`** | `v0.4.0` | **双面板远程文件管理与 VFS** | `ltf-vfs-*`：左右双面板（队列/断点续传/限速/对比）；SFTP、Local、WebDAV、S3、SMB/CIFS、Google Drive / Dropbox / 123pan；NFS/AFS 前置 Spike |
