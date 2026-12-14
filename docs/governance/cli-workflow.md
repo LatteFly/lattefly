@@ -97,9 +97,13 @@ gh pr merge --squash --delete-branch
 
 ---
 
-## 四、版本发布（Immutable Releases）
+## 四、里程碑收官与版本发布（Immutable Releases）
 
-当 Milestone 下所有 Issue 关闭且 `main` 全绿后：
+当 Milestone 下所有必需 Issue 关闭且 `main` 全绿后，按以下顺序收官：
+
+1. **沉淀阶段总结**：在收官 Issue（单主题总控父 Issue 或收口 `[Task](release)`）评论区写出交付清单、关键验证结论与转 `Backlog` 项。
+2. **同步更新 `README.md`**：提交收官 PR 更新根目录 `README.md` 的项目宣传与阶段进度汇报并合入 `main`。
+3. **发版打 Tag（仅发版里程碑）**：推送符合严格 SemVer 的签名 Tag（`v*.*.*`），由 `.github/workflows/release.yml` 自动执行 **Draft-first** 发布并锁定为 **Immutable Release**（`semver-tag-protection` 禁止删除或覆盖已发布 Tag）：
 
 ```bash
 git checkout main && git pull --ff-only
@@ -107,7 +111,11 @@ git tag -s v0.1.0 -m "release: v0.1.0"
 git push origin v0.1.0
 ```
 
-推送符合严格 SemVer 的 `v*.*.*` Tag 后，`.github/workflows/release.yml` 自动执行 **Draft-first** 发布并锁定为 **Immutable Release**（`semver-tag-protection` 禁止删除或覆盖已发布 Tag）。
+4. **关闭 Milestone（永久留档，严禁删除）**：经维护者批准后关闭对应里程碑（历史记录永久留存在 GitHub `Closed` 列表）：
+
+```bash
+gh api --method PATCH /repos/LatteFly/lattefly/milestones/<number> -f state="closed" --jq '{number, title, state}'
+```
 
 ---
 
