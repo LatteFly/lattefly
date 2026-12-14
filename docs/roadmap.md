@@ -118,7 +118,11 @@ crates/
     └── ltf-ffi/                  # FRB v2 控制面 + 零拷贝 Handle 切片 / External Texture 导出
 ```
 
-顶层其余目录规划：`ui/`（极薄 Flutter 桌面 UI 壳与 `.arb` 多语言资源）、`docs/`（蓝图、ADR、设计与 Spike 文档）、`staging/`（本地未入库草稿与 L1 POC）。
+顶层其余目录规划：
+- `assets/themes/*.toml`：声明式纯数据主题包（所有内置及未来自定义皮肤的色板、字体配置与对比度元数据）。
+- `ui/`：极薄 Flutter 桌面 UI 壳，严格分层为 `l10n/`（中英 `.arb`）、`lib/theme/{layout_metrics.dart, ltf_theme_extension.dart, chrome/}`、`lib/design_system/`、`lib/widgets/`、`lib/features/` 与 `test/golden/`（零布局偏移回归测试）。
+- `docs/`：蓝图（`roadmap.md`）、架构决策（`adr/`）、交互与视觉设计定稿（`design/{design-system.md, themes/, features/}`）、技术调研结论（`spikes/`）与治理规范（`governance/`）。
+- `staging/`：本地未入库草稿、Google Stitch 导出过程大图与 L1 POC（仅 `staging/README.md` 入库）。
 
 ### 2. 单个 Crate 内部组织与 `lib.rs` / `main.rs` 规范
 
@@ -206,12 +210,20 @@ crates/
   - 客户端同步后端支持 WebDAV、FTPS（明文 FTP 默认禁用且须显式安全确认）、S3、局域网 mDNS 加密直连；
   - 桌面 1.0 稳定后**独立新建 `LatteFly/lattefly-server` 仓库**（直接复用本仓 `crates/protocol/` 下的 SHA-256 协议 crate）；服务端单仓通过模块开关支持「仅资产同步」与「资产 + 自研加密运维隧道」两种形态，以及 Team 版与 MSP 多租户版。
 
-### 6. 主题体系（`ltf-theme-spec` + Flutter `ThemeExtension`）
+### 6. 主题体系与 UI/主题目录落位（`ltf-theme-spec` + `assets/themes/` + `ui/lib/theme/`）
 
 - **换肤不换布局**：`LayoutMetrics` 冻结所有面板尺寸、间距、栅格与热区；所有主题只替换绘制皮肤（边框风格、圆角、阴影、控件装饰、色板与字体）。
 - **三类字体独立控制**：UI 字体、代码字体、表格字体各自独立配置，互不干扰。
 - **终端与主界面配色同步**：终端背景/前景/光标/选区严格跟随主主题；Shell ANSI 颜色默认使用**「主题调和色板」**（将 ANSI 16 色映射为当前主题的和谐高对比度色），同时提供**「严格纯色模式」**开关彻底关闭 ANSI 彩色渲染。
 - **主题清单**：Google Material（浅色/深色默认主题）+ 复古系列（Windows 3.1、Windows 98、Windows XP、Windows 10 经典 Metro/Fluent、早期 Classic Mac，均严格保持零布局位移）。
+- **三层目录落位（设计文档、令牌数据、绘制代码分离）**：
+  1. `docs/design/`：存放工作台信息架构（`design-system.md`）、各主题视觉对比度规范（`themes/*.md`）以及各业务域在 Google Stitch **Pin 定稿**后的交互规范与契约文档（`features/<domain>.md`），过程草图与大尺寸参考图统一放 `staging/` 不入库；
+  2. `crates/app/ltf-theme-spec/` + `assets/themes/*.toml`：跨端主题契约与声明式纯数据主题包（单一事实来源），供 Rust 终端（`ltf-term-vt`）、ER 模型图（`ltf-graph-layout`）与 Flutter UI 共享同一套色板和对比度校验；
+  3. `ui/lib/theme/`（含 `chrome/`）+ `ui/test/golden/`：承载皮肤绘制（如 Material 圆角阴影与 Win98 3D 凸起边框 `ChromePainter`）及坐标/Golden 回归测试，业务页面禁止出现硬编码颜色、字号、间距与文本。
+- **三阶段里程碑节奏**：
+  1. **`M1`（底座与母版）**：定稿主工作台信息架构与冻结 `LayoutMetrics`（`docs/design/design-system.md`），交付默认 Google Material 浅/深色主题与三类字体底座，并用 **1 个复古控件皮肤探针（如 Win98 3D 边框按钮与面板框）**跑通 `ChromePainter` 抽象与零布局位移验证；
+  2. **`M2–M11`（随域增量设计）**：随每个里程碑单一主战场，按 Google Stitch 四拍协同规范发起独立 `Design` 子 Issue 定稿该域界面；
+  3. **`M12`（复古主题集中收口）**：基于已定型组件与 `M1` 验证过的皮肤接口，一次性打磨并验收全部 5 套复古主题包。
 
 ---
 
@@ -221,7 +233,7 @@ crates/
 
 | 里程碑 | 版本 | 单一核心主战场 | 关键交付与对应 Crate |
 | :--- | :--- | :--- | :--- |
-| **`M1`** | `v0.1.0` | **蓝图、核心 ADR、Crate 骨架与性能 Spike** | `docs/roadmap.md`；`ADR-0001`~`0006`；`ltf-*` 五层 Workspace 骨架与依赖/安全 CI；Flutter 三端壳（AMD64/ARM64 + 中英 l10n）；空转与百万行表格性能 Spike；主题底座（三类字体 + Google Material 明暗） |
+| **`M1`** | `v0.1.0` | **蓝图、核心 ADR、Crate 骨架与性能 Spike** | `docs/roadmap.md`；`ADR-0001`~`0006`；`docs/design/design-system.md`；`ltf-*` 五层 Workspace 骨架与依赖/安全 CI；Flutter 三端壳（AMD64/ARM64 + 中英 l10n）；空转与百万行表格性能 Spike；主题底座（`assets/themes/*.toml` + 三类字体 + Google Material 明暗 + 1 个复古皮肤探针验证零布局位移） |
 | **`M2`** | `v0.2.0` | **零知识 Vault、独立凭据中心与资产树** | `ltf-crypto`、`ltf-keyring`（TPM/SE/SecretService 自动解包）、`ltf-vault`（严禁读 `~/.ssh`、内置加密 Known Hosts）、`ltf-asset`（目录树与属性继承） |
 | **`M3`** | `v0.3.0` | **隧道链（节点主备）、SSH 终端与串口** | `ltf-tunnel`（多跳链 + 任意节点主备 + 默认关自动回切 + 虚拟通道/端口映射）；`ltf-term-vt` + `ltf-remote-ssh`（调和/纯色终端）；`ltf-remote-serial`（**首个可日常自用版**） |
 | **`M4`** | `v0.4.0` | **双面板远程文件管理与 VFS** | `ltf-vfs-*`：左右双面板（队列/断点续传/限速/对比）；SFTP、Local、WebDAV、S3、SMB/CIFS、Google Drive / Dropbox / 123pan；NFS/AFS 前置 Spike |
