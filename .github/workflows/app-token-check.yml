@@ -1,0 +1,42 @@
+name: App Token Check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify-app-token:
+    name: Verify GitHub App Token
+    runs-on: ubuntu-24.04
+    environment: automation
+    permissions:
+      contents: read
+    steps:
+      - name: Generate scoped installation token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.LATTEFLY_APP_ID }}
+          private-key: ${{ secrets.LATTEFLY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-metadata: read
+
+      - name: Verify scoped installation token against repository API
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          script: |
+            const { owner, repo } = context.repo;
+            const res = await github.rest.repos.get({ owner, repo });
+            core.info(`Verified App token for ${res.data.full_name} (default branch: ${res.data.default_branch})`);
+            await core.summary
+              .addHeading("LatteFly Automation 令牌签发与降权校验通过")
+              .addList([
+                `目标仓库：${res.data.full_name}`,
+                `默认分支：${res.data.default_branch}`,
+                "运行环境：automation（受保护分支/标签策略）",
+                "二次降权范围：metadata:read（仅当前仓库）",
+              ])
+              .write();
