@@ -16,7 +16,9 @@
 | **Actions 安全策略** | `allowed_actions: "selected"` + **`sha_pinning_required: true`** | 组织级安全基线：所有非本地 Action 必须锁定完整 Commit SHA |
 | **分支 Ruleset (`main-protection`)** | `active` | 禁删分支、禁强推、强制线性历史、强制走 PR（`required_approving_review_count: 0` + 必须解决所有 Review 对话）、3 个 Required Status Checks（`integration_id: 15368`，`strict: true`） |
 | **标签 Ruleset (`semver-tag-protection`)** | `active` | 保护 `refs/tags/v*.*.*`，禁止更新与删除（`target: "tag"`） |
-| **组织 Issue Types** | 已开启 | `Bug`、`Feature`、`Task`（与 `.github/ISSUE_TEMPLATE/*.yml` 一致） |
+| **组织 Issue Types** | 已开启 | `Feature`、`Bug`、`Task`、`Design`、`Spike`（与 5 套表单完全对齐） |
+| **安全扫描与防泄露** | 已开启 | `secret_scanning`、`secret_scanning_push_protection`、`dependabot_security_updates` 均为 `enabled` |
+| **PR 与 Issue 标题校验** | 已开启 | `Acceptance Gate` 校验 PR Conventional Commits 标题；`issue-governance.yml` 校验 Issue `[<Type>]` 标题与类型一致性 |
 
 ---
 

@@ -38,6 +38,18 @@ jobs:
               return;
             }
 
+            const prTitle = (pr.title || "").trim();
+            const prTitleRe = /^(feat|fix|docs|ci|chore|refactor|test|perf|style|build|revert)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^\s].{0,100}$/;
+            const isDependabot = pr.user?.login === "dependabot[bot]";
+
+            // 1.5 Conventional Commits PR 标题格式校验（对人类/AI PR 强制拦截）
+            if (!isDependabot && !prTitleRe.test(prTitle)) {
+              core.setFailed(
+                `PR 标题不符合 Conventional Commits 规范（当前: "${prTitle}"）。请使用 \`<type>(<scope>): <摘要>\` 格式（允许 type: feat/fix/docs/ci/chore/refactor/test/perf/style/build/revert，冒号后须有空格）。`
+              );
+              return;
+            }
+
             // 剥离 Markdown 代码块（fenced/indented）和 HTML 注释，避免文档示例触发自锁
             function stripCodeAndComments(text, stripHtmlComments = false) {
               if (!text) return "";
@@ -104,7 +116,7 @@ jobs:
             }
 
             // 3. Dependabot PR 精准豁免业务 Issue 与人工清单，显式成功退出
-            if (pr.user?.login === "dependabot[bot]") {
+            if (isDependabot) {
               await core.summary
                 .addHeading("Acceptance Gate 通过（Dependabot 自动依赖更新）")
                 .addRaw("已通过贡献者身份安全校验；Dependabot PR 豁免业务 Issue 关联与人工验收清单。\n")

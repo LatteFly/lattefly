@@ -21,7 +21,7 @@
 2. **绝不做“伪自动 Approve”**：不要用 App 给维护者自己的 PR 点批准去凑人数；单人阶段保持 `required_approving_review_count: 0` + 强自动化门禁即可。
 3. **安装范围与凭据双隔离**：
    - 安装时仅选 **Only select repositories（`LatteFly/lattefly`）**，按需逐仓扩展，禁止选 All repositories；
-   - `APP_ID` 与 `PRIVATE_KEY` **严禁放入普通 Repository Secrets**（避免 `pull_request` 工作流接触），只存入受保护的 **GitHub Environment**（例如 `automation`，Deployment Policy 仅放行 `refs/heads/main` 与 `refs/tags/v*.*.*`）。
+   - `CLIENT_ID` 与 `PRIVATE_KEY` **严禁放入普通 Repository Secrets**（避免 `pull_request` 工作流接触），只存入受保护的 **GitHub Environment**（例如 `automation`，Deployment Policy 仅放行 `refs/heads/main` 与 `refs/tags/v*.*.*`）。
 4. **调用期二次降权**：每次使用 `actions/create-github-app-token` 时，显式传入当前 Job 所需的最小 `repositories` 与 `permissions` 子集（令牌最长有效 1 小时并自动过期）。
 
 ---
@@ -42,10 +42,10 @@
    - `Issues`：`Read and write`
    - `Pull requests`：`Read and write`
    - 其余全部保持 `No access`。
-5. 点击 **Create GitHub App** → 记录页面上的 **App ID** → 底部 **Generate a private key** 下载 `.pem` 私钥。
+5. 点击 **Create GitHub App** → 记录页面上的 **Client ID**（或 App ID）→ 进入 Credentials 生成 Private Key 并下载 `.pem` 私钥。
 6. 左侧 **Install App** → 选择安装到 **`LatteFly`** → **Only select repositories** → 仅勾选 `lattefly`。
 7. 在仓库或组织创建受保护 Environment **`automation`**（Deployment branches and tags policy 选 `Selected branches and tags`，仅放行 `main` 与 `v*.*.*`）：
-   - 添加 Environment variable：`LATTEFLY_APP_ID`
+   - 添加 Environment variable：`LATTEFLY_APP_CLIENT_ID`（推荐，替代已废弃的 `app-id` 输入）
    - 添加 Environment secret：`LATTEFLY_APP_PRIVATE_KEY`（粘贴 `.pem` 内容）
    - 确认完成后立即删除本地下载的 `.pem` 文件。
 
@@ -65,7 +65,7 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.LATTEFLY_APP_ID }}
+          client-id: ${{ vars.LATTEFLY_APP_CLIENT_ID }}
           private-key: ${{ secrets.LATTEFLY_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}

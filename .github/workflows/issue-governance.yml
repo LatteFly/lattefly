@@ -1,0 +1,103 @@
+name: Issue Governance
+
+on:
+  issues:
+    types: [opened, edited, typed]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  validate-issue-title-and-type:
+    name: Validate Issue Title & Type
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Check Issue title format and Issue Type alignment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!issue) {
+              core.setFailed("未检测到 issue 上下文。");
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const title = (issue.title || "").trim();
+            const actualType = issue.type?.name || null;
+            const titleRe = /^\[(Feature|Bug|Task|Design|Spike)\](\([a-z0-9][a-z0-9._/-]*\))?: [^\s].{1,120}$/;
+            const match = titleRe.exec(title);
+
+            const errors = [];
+            if (!actualType) {
+              errors.push("未设置原生 **Issue Type**（必须为 `Feature`、`Bug`、`Task`、`Design`、`Spike` 之一）。");
+            }
+            if (!match) {
+              errors.push(
+                "Issue 标题格式不符合规范，须匹配 `[<Type>]: <简明目标>` 或 `[<Type>](<scope>): <简明目标>`（例如 `[Bug](core): 空配置导致崩溃`）。"
+              );
+            } else if (actualType && match[1] !== actualType) {
+              errors.push(
+                `标题前缀类型 \`[${match[1]}]\` 与实际绑定的原生 Issue Type \`${actualType}\` 不一致，请保持两者统一。`
+              );
+            }
+
+            const marker = "<!-- lattefly-issue-title-check -->";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => (c.body || "").includes(marker));
+
+            if (errors.length === 0) {
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner,
+                  repo,
+                  comment_id: existing.id,
+                  body: `${marker}\n✅ Issue 标题与原生 Issue Type（\`${actualType}\`）已通过规范检查。`,
+                });
+              }
+              core.info(`Issue #${issue.number} title and type (${actualType}) passed.`);
+              return;
+            }
+
+            const body = [
+              marker,
+              "### ⚠️ Issue 标题或类型未通过规范检查",
+              "",
+              ...errors.map((e) => `- ${e}`),
+              "",
+              "**正确格式示例**：",
+              "- `[Feature](ui): 支持深浅色主题切换`（对应 Type: `Feature`）",
+              "- `[Bug](core): 启动时未校验空配置`（对应 Type: `Bug`）",
+              "- `[Task](ci): 接入 PR 标题检查`（对应 Type: `Task`）",
+              "- `[Design](ui): 设置页 Google Stitch 视觉定稿`（对应 Type: `Design`）",
+              "- `[Spike](ffi): 评估 Rust-Flutter 桥接吞吐`（对应 Type: `Spike`）",
+              "",
+              "请调整后重新保存，本提示会自动更新状态。",
+            ].join("\n");
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body,
+              });
+            }
+            core.setFailed(`Issue #${issue.number} 规范检查未通过：\n- ${errors.join("\n- ")}`);
