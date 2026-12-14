@@ -1,0 +1,48 @@
+name: Design
+description: UI/交互设计（Google Stitch）或架构接口设计定稿任务
+title: "[Design]: "
+type: Design
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本表单用于界面视觉稿（Google Stitch）与前后端契约定稿，确认 Pin 定稿后再展开编码实现。
+  - type: textarea
+    id: goal
+    attributes:
+      label: 设计目标与范围
+      description: 简述本次设计的界面模块、用户路径或架构契约范围。
+    validations:
+      required: true
+  - type: textarea
+    id: stitch-ref
+    attributes:
+      label: Google Stitch 项目与 Screen 引用
+      description: 填写 Google Stitch Project ID / Screen ID 或链接（定稿后请在此标明 Pin 版本）。
+      placeholder: |
+        - Project ID:
+        - Screen IDs:
+        - Pin 状态: 草稿 / 已定稿
+    validations:
+      required: false
+  - type: textarea
+    id: desktop-checks
+    attributes:
+      label: 桌面端与多语言适配约束（Rust + Flutter）
+      description: 核对桌面窗口尺寸、键盘/悬停交互以及中文主界面与英文显示防截断要求。
+      value: |
+        - [ ] 已定义桌面最小窗口尺寸与分栏自适应规则
+        - [ ] 已补充快捷键、悬停态（hover）、右键菜单与焦点导航说明
+        - [ ] 控件宽度已兼容中文与英文（英文通常比中文长 30%~50%），无文本截断
+        - [ ] 样式与文案仅引用统一 Theme Tokens 与 l10n Key，不写死样式与文本
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 定稿验收标准
+      placeholder: |
+        - [ ] UI 设计已在 Google Stitch 定稿并沉淀至 docs/design/
+        - [ ] 对应 Rust ↔ Flutter 接口契约已确认冻结
+    validations:
+      required: true
