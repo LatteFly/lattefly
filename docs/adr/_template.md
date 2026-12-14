@@ -1,6 +1,6 @@
-# ADR-XXXX: <简明决策标题>
+# ADR-<N>: <简明决策标题>
 
-- **状态**：Proposed / Accepted / Superseded by ADR-YYYY
+- **状态**：Proposed / Accepted / Superseded by ADR-<M>
 - **日期**：YYYY-MM-DD
 - **关联 Issue / PR**：#ID / #PR
 

@@ -25,6 +25,7 @@
 2. **结构清晰**：优先使用分节标题、无序列表和对比表格；关键命令与配置给出可直接运行的最小示例。
 3. **语言一致**：仓库治理文档、注释与模板以简体中文为主（软件运行界面按产品需求支持多语言）；GitHub 原生协议标识符（默认标签、Issue Type、Closing Keyword、Status Check 上下文名）保持英文。
 4. **同步维护**：任何修改开发流程、仓库规则、CI 门禁或目录结构的 PR，必须同步更新对应的文档与本规范。
+5. **编号规范（不补零）**：全项目业务与治理编号统一采用不补零自然数（如 `M1`、`ADR-1`、`#1`，ADR 文件名为 `adr-<N>-<slug>.md`，模板为 `docs/adr/_template.md`）；仅 ISO-8601 日期（`YYYY-MM-DD`）、十六进制哈希/色值及时间戳数据库迁移脚本保留标准定长格式。
 
 ---
 
@@ -54,8 +55,8 @@
    - 本地草稿、调研与 L1 POC 实验按 `staging/<Milestone>/<issue-id>-<short-slug>/`（未立项放 `staging/_inbox/`）组织；`/staging/` 下除 `staging/README.md` 外全部忽略，严禁 `git add -f` 入库。
    - 技术调研与实验统一立项为 `Spike` Issue（L1 本地 `/staging/` 验证；需远端 CI 验证的 L2 实验推入临时分支 `poc/<id>-<slug>`，**严禁将实验分支合入 `main`**），结论沉淀至 Issue 评论、`docs/spikes/` 或 `docs/adr/`。
    - 严禁提交任何明文 `.env`、`*.pem`、`*.key`、API Key（含 Google Stitch API Key）或 Token 至任何 Git 仓库（私有密钥仓仅存强加密密文与无明文台账；CI 凭据存 GitHub Environment Secrets；本机密钥存密码管理器）。
-5. **架构记忆与 UI 协同（ADR + Google Stitch + Rust/Flutter）**：
-   - 进行模块设计或技术选型前，必须先查阅 `docs/adr/`，不得擅自推翻 `Accepted` 决策。
+5. **架构记忆与 UI 协同（Roadmap + ADR + Google Stitch + Rust/Flutter）**：
+   - 进行需求拆解、里程碑推进、Crate 组织或模块设计前，必须先查阅 `docs/roadmap.md` 与 `docs/adr/`，不得擅自偏离已定产品边界、`ltf-*` 五层 Crate 依赖红线或推翻 `Accepted` 决策。
    - UI 设计（Google Stitch）与 Rust + Flutter 桌面端开发遵守 `docs/governance/issue-and-milestone-spec.md` 四拍协同：先通过 `Design` Issue 定稿与冻结 Rust↔Flutter 契约，再前后端并行；通过 Stitch MCP/导出生成 Flutter 代码时，**必须映射项目统一 `ThemeData` / Design Tokens 与 `.arb` 多语言资源（中文主界面 + 英文展示）**，严禁硬编码样式与文本。
 6. **严禁将 Claude / 任何 AI 列为 Git 贡献者**：
    - 严禁把 Git Author / Committer 的姓名或邮箱修改为 Claude、`anthropic.com` 或任何 AI 工具。
