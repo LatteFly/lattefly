@@ -54,8 +54,8 @@
    - 本地草稿、调研与 L1 POC 实验按 `staging/<Milestone>/<issue-id>-<short-slug>/`（未立项放 `staging/_inbox/`）组织；`/staging/` 下除 `staging/README.md` 外全部忽略，严禁 `git add -f` 入库。
    - 技术调研与实验统一立项为 `Spike` Issue（L1 本地 `/staging/` 验证；需远端 CI 验证的 L2 实验推入临时分支 `poc/<id>-<slug>`，**严禁将实验分支合入 `main`**），结论沉淀至 Issue 评论、`docs/spikes/` 或 `docs/adr/`。
    - 严禁提交任何明文 `.env`、`*.pem`、`*.key`、API Key（含 Google Stitch API Key）或 Token 至任何 Git 仓库（私有密钥仓仅存强加密密文与无明文台账；CI 凭据存 GitHub Environment Secrets；本机密钥存密码管理器）。
-5. **架构记忆与 UI 协同（ADR + Google Stitch + Rust/Flutter）**：
-   - 进行模块设计或技术选型前，必须先查阅 `docs/adr/`，不得擅自推翻 `Accepted` 决策。
+5. **架构记忆与 UI 协同（Roadmap + ADR + Google Stitch + Rust/Flutter）**：
+   - 进行需求拆解、里程碑推进、Crate 组织或模块设计前，必须先查阅 `docs/roadmap.md` 与 `docs/adr/`，不得擅自偏离已定产品边界、`ltf-*` 五层 Crate 依赖红线或推翻 `Accepted` 决策。
    - UI 设计（Google Stitch）与 Rust + Flutter 桌面端开发遵守 `docs/governance/issue-and-milestone-spec.md` 四拍协同：先通过 `Design` Issue 定稿与冻结 Rust↔Flutter 契约，再前后端并行；通过 Stitch MCP/导出生成 Flutter 代码时，**必须映射项目统一 `ThemeData` / Design Tokens 与 `.arb` 多语言资源（中文主界面 + 英文展示）**，严禁硬编码样式与文本。
 6. **严禁将 Claude / 任何 AI 列为 Git 贡献者**：
    - 严禁把 Git Author / Committer 的姓名或邮箱修改为 Claude、`anthropic.com` 或任何 AI 工具。

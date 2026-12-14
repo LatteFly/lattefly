@@ -2,10 +2,11 @@
 
 LatteFly 主仓库，采用基于 **GitHub Issue 驱动开发** 与自动化 CI/CD 治理的工作流（基于 Git SHA-256 与 2026-12 最新 GitHub 官方规范）。
 
-> 当前状态：仓库治理基建（`M0`、`M0.1`）已收官，准备进入 `M1` 业务开发阶段。
+> 当前状态：仓库治理基建（`M0`、`M0.1`）已收官，现已进入 **`M1`（蓝图、核心 ADR、Crate 骨架与性能验证）** 开发阶段。
 
 ## 规范入口
 
+- 产品蓝图、`ltf-*` Crate 骨架与 `M1–M14` 里程碑总纲：`docs/roadmap.md`
 - AI 协作与工程铁律：`AGENTS.md`（`GEMINI.md`、`CLAUDE.md` 及 `.github/copilot-instructions.md` 均引用自此文件）
 - 协作与提交指南：`CONTRIBUTING.md`
 - Issue、里程碑与协同研发总规范：`docs/governance/issue-and-milestone-spec.md`
