@@ -76,41 +76,41 @@ unsafe_code = "deny"
 all = { level = "warn", priority = -1 }
 
 [workspace.dependencies]
-ltf-types = { path = "crates/foundation/ltf-types" }
-ltf-platform = { path = "crates/foundation/ltf-platform" }
-ltf-telemetry = { path = "crates/foundation/ltf-telemetry" }
-ltf-mem = { path = "crates/foundation/ltf-mem" }
-ltf-crypto = { path = "crates/protocol/ltf-crypto" }
-ltf-schema = { path = "crates/protocol/ltf-schema" }
-ltf-sync-proto = { path = "crates/protocol/ltf-sync-proto" }
-ltf-keyring = { path = "crates/infra/ltf-keyring" }
-ltf-vault = { path = "crates/infra/ltf-vault" }
-ltf-asset = { path = "crates/infra/ltf-asset" }
-ltf-tunnel = { path = "crates/infra/ltf-tunnel" }
-ltf-audit = { path = "crates/infra/ltf-audit" }
-ltf-term-vt = { path = "crates/domains/remote/ltf-term-vt" }
-ltf-remote-ssh = { path = "crates/domains/remote/ltf-remote-ssh" }
-ltf-remote-serial = { path = "crates/domains/remote/ltf-remote-serial" }
-ltf-remote-gui = { path = "crates/domains/remote/ltf-remote-gui" }
-ltf-vfs-core = { path = "crates/domains/vfs/ltf-vfs-core" }
-ltf-vfs-sftp = { path = "crates/domains/vfs/ltf-vfs-sftp" }
-ltf-vfs-cloud = { path = "crates/domains/vfs/ltf-vfs-cloud" }
-ltf-vfs-netfs = { path = "crates/domains/vfs/ltf-vfs-netfs" }
-ltf-db-core = { path = "crates/domains/db/ltf-db-core" }
-ltf-db-sql = { path = "crates/domains/db/ltf-db-sql" }
-ltf-db-spatial = { path = "crates/domains/db/ltf-db-spatial" }
-ltf-db-drv-rdbms = { path = "crates/domains/db/ltf-db-drv-rdbms" }
-ltf-db-drv-nosql = { path = "crates/domains/db/ltf-db-drv-nosql" }
-ltf-db-drv-spatial = { path = "crates/domains/db/ltf-db-drv-spatial" }
-ltf-db-drv-native = { path = "crates/domains/db/ltf-db-drv-native" }
-ltf-graph-core = { path = "crates/domains/modeling/ltf-graph-core" }
-ltf-graph-layout = { path = "crates/domains/modeling/ltf-graph-layout" }
-ltf-text-engine = { path = "crates/domains/notes/ltf-text-engine" }
-ltf-notes = { path = "crates/domains/notes/ltf-notes" }
-ltf-sync-engine = { path = "crates/domains/sync/ltf-sync-engine" }
-ltf-sync-transport = { path = "crates/domains/sync/ltf-sync-transport" }
-ltf-ai-gate = { path = "crates/domains/ai/ltf-ai-gate" }
-ltf-ai-agent = { path = "crates/domains/ai/ltf-ai-agent" }
-ltf-runtime = { path = "crates/app/ltf-runtime" }
-ltf-theme-spec = { path = "crates/app/ltf-theme-spec" }
-ltf-ffi = { path = "crates/app/ltf-ffi" }
+ltf-types = { version = "0.1.0", path = "crates/foundation/ltf-types" }
+ltf-platform = { version = "0.1.0", path = "crates/foundation/ltf-platform" }
+ltf-telemetry = { version = "0.1.0", path = "crates/foundation/ltf-telemetry" }
+ltf-mem = { version = "0.1.0", path = "crates/foundation/ltf-mem" }
+ltf-crypto = { version = "0.1.0", path = "crates/protocol/ltf-crypto" }
+ltf-schema = { version = "0.1.0", path = "crates/protocol/ltf-schema" }
+ltf-sync-proto = { version = "0.1.0", path = "crates/protocol/ltf-sync-proto" }
+ltf-keyring = { version = "0.1.0", path = "crates/infra/ltf-keyring" }
+ltf-vault = { version = "0.1.0", path = "crates/infra/ltf-vault" }
+ltf-asset = { version = "0.1.0", path = "crates/infra/ltf-asset" }
+ltf-tunnel = { version = "0.1.0", path = "crates/infra/ltf-tunnel" }
+ltf-audit = { version = "0.1.0", path = "crates/infra/ltf-audit" }
+ltf-term-vt = { version = "0.1.0", path = "crates/domains/remote/ltf-term-vt" }
+ltf-remote-ssh = { version = "0.1.0", path = "crates/domains/remote/ltf-remote-ssh" }
+ltf-remote-serial = { version = "0.1.0", path = "crates/domains/remote/ltf-remote-serial" }
+ltf-remote-gui = { version = "0.1.0", path = "crates/domains/remote/ltf-remote-gui" }
+ltf-vfs-core = { version = "0.1.0", path = "crates/domains/vfs/ltf-vfs-core" }
+ltf-vfs-sftp = { version = "0.1.0", path = "crates/domains/vfs/ltf-vfs-sftp" }
+ltf-vfs-cloud = { version = "0.1.0", path = "crates/domains/vfs/ltf-vfs-cloud" }
+ltf-vfs-netfs = { version = "0.1.0", path = "crates/domains/vfs/ltf-vfs-netfs" }
+ltf-db-core = { version = "0.1.0", path = "crates/domains/db/ltf-db-core" }
+ltf-db-sql = { version = "0.1.0", path = "crates/domains/db/ltf-db-sql" }
+ltf-db-spatial = { version = "0.1.0", path = "crates/domains/db/ltf-db-spatial" }
+ltf-db-drv-rdbms = { version = "0.1.0", path = "crates/domains/db/ltf-db-drv-rdbms" }
+ltf-db-drv-nosql = { version = "0.1.0", path = "crates/domains/db/ltf-db-drv-nosql" }
+ltf-db-drv-spatial = { version = "0.1.0", path = "crates/domains/db/ltf-db-drv-spatial" }
+ltf-db-drv-native = { version = "0.1.0", path = "crates/domains/db/ltf-db-drv-native" }
+ltf-graph-core = { version = "0.1.0", path = "crates/domains/modeling/ltf-graph-core" }
+ltf-graph-layout = { version = "0.1.0", path = "crates/domains/modeling/ltf-graph-layout" }
+ltf-text-engine = { version = "0.1.0", path = "crates/domains/notes/ltf-text-engine" }
+ltf-notes = { version = "0.1.0", path = "crates/domains/notes/ltf-notes" }
+ltf-sync-engine = { version = "0.1.0", path = "crates/domains/sync/ltf-sync-engine" }
+ltf-sync-transport = { version = "0.1.0", path = "crates/domains/sync/ltf-sync-transport" }
+ltf-ai-gate = { version = "0.1.0", path = "crates/domains/ai/ltf-ai-gate" }
+ltf-ai-agent = { version = "0.1.0", path = "crates/domains/ai/ltf-ai-agent" }
+ltf-runtime = { version = "0.1.0", path = "crates/app/ltf-runtime" }
+ltf-theme-spec = { version = "0.1.0", path = "crates/app/ltf-theme-spec" }
+ltf-ffi = { version = "0.1.0", path = "crates/app/ltf-ffi" }

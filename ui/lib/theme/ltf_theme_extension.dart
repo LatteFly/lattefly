@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 皮肤视觉令牌扩展（ADR-6 骨架：独立 UI / 代码 / 表格三类字体与皮肤参数）。
 @immutable

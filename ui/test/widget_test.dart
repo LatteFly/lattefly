@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lattefly_ui/app.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('桌面壳默认渲染中文 .arb 文案并支持切换英文', (WidgetTester tester) async {

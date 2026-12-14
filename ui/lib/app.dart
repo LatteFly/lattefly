@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:lattefly_ui/l10n/generated/app_localizations.dart';
 import 'package:lattefly_ui/theme/layout_metrics.dart';
 import 'package:lattefly_ui/theme/ltf_theme_extension.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// LatteFly 极薄桌面壳根组件（M1 骨架）。
 /// 默认界面语言为简体中文，支持无硬编码动态切换英文。
