@@ -30,27 +30,34 @@
 
 ## 三、Issue 驱动与 Git / GitHub 开发铁律
 
-1. **无 Issue 不正式开发**：
-   - 任何正式代码或配置修改，都必须先有对应的 GitHub Issue（并视需要归属至对应 Milestone 与父 Issue）。
-   - 尚在构思、未立项的草稿、临时笔记与试验脚本放在 `/staging/` 目录，禁止直接混入正式分支。
+1. **无 Issue 不正式开发（AI 严禁擅自建/关里程碑）**：
+   - 任何正式代码或配置修改，都必须先有对应的 GitHub Issue；创建 Issue 前先检索 `gh issue list --state open` 防重复。
+   - **里程碑编号与修正规则**：主里程碑一律用整数（`M0`、`M1`、`M2`...）；已关闭里程碑绝不重开，补充或修正统一新建一层小数里程碑（`M0.1`、`M0.2`...）；未关闭里程碑仅允许补充达成既定目标的漏项或阻塞 Bug，非阻塞想法只进 `Backlog` 或下一里程碑。
+   - 除非用户明确指令，**AI 严禁擅自创建、修改或关闭 Milestone**；发现需拆阶段或非阻塞优化时，应先向用户建议并等待决定。
+   - 必须从组织已启用的 5 种原生 Issue Type（`Feature`/`Bug`/`Task`/`Design`/`Spike`）中择一，Issue 标题遵守 `[<Type>]: <摘要>` 或 `[<Type>](<scope>): <摘要>`。
+   - 切分支开始开发时，通过 API 将对应 Issue 的 GitHub 原生 `status` 更新为 `"In progress"`（不要造自定义 `status:*` 标签）。
 2. **严禁直推 `main`**：
    - 任何分支改造都必须基于最新 `main` 切出短生命周期分支，通过 Pull Request 合入 `main`。
-   - 单次 PR 聚焦单个 Issue，正文必须使用 GitHub 官方 Closing Keyword（`Closes #<id>` / `Fixes #<id>` / `Resolves #<id>`）并逐条勾选完成的验收条件。
+   - 单次 PR 聚焦单个 Issue，PR 标题遵守 Conventional Commits（`feat`/`fix`/`docs`/`ci`/`chore`/`refactor`/`test`/`perf`/`style`/`build`/`revert` + 可选 `(scope)` + `: 摘要`），正文必须使用 GitHub 官方 Closing Keyword（`Closes #<id>` / `Fixes #<id>` / `Resolves #<id>`）并逐条勾选完成的验收条件。
 3. **本仓为 Git SHA-256 仓库（64 位 OID）**：
    - Commit 与对象 ID 均为 64 位十六进制字符串（而非传统 40 位）。
    - 严禁在脚本、正则表达式或数据库字段中硬编码 40 位 SHA（统一兼容 `[0-9a-fA-F]{40,64}` 或不做定长假设）。
-   - 严禁在本仓库混挂 SHA-1 格式的 Git Submodule。
-4. **本地暂存区与密钥保护**：
-   - `/staging/` 目录下除 `staging/README.md` 外，其余所有文件均被 `.gitignore` 忽略；严禁使用 `git add -f` 将草稿文件强行纳入 Git。
-   - 严禁提交 `.env`、`*.pem`、`*.key`、Token 或任何个人隐私信息。
-5. **严禁将 Claude / 任何 AI 列为 Git 贡献者**：
+   - 严禁在本仓库混挂 SHA-1 格式的 Git Submodule；未来引入 Rust Cargo Git 依赖时，须配置 `net.git-fetch-with-cli = true`。
+4. **本地暂存区、POC 与密钥保护**：
+   - 本地草稿、调研与 L1 POC 实验按 `staging/<Milestone>/<issue-id>-<short-slug>/`（未立项放 `staging/_inbox/`）组织；`/staging/` 下除 `staging/README.md` 外全部忽略，严禁 `git add -f` 入库。
+   - 技术调研与实验统一立项为 `Spike` Issue（L1 本地 `/staging/` 验证；需远端 CI 验证的 L2 实验推入临时分支 `poc/<id>-<slug>`，**严禁将实验分支合入 `main`**），结论沉淀至 Issue 评论、`docs/spikes/` 或 `docs/adr/`。
+   - 严禁提交任何明文 `.env`、`*.pem`、`*.key`、API Key（含 Google Stitch API Key）或 Token 至任何 Git 仓库（私有密钥仓仅存强加密密文与无明文台账；CI 凭据存 GitHub Environment Secrets；本机密钥存密码管理器）。
+5. **架构记忆与 UI 协同（ADR + Google Stitch + Rust/Flutter）**：
+   - 进行模块设计或技术选型前，必须先查阅 `docs/adr/`，不得擅自推翻 `Accepted` 决策。
+   - UI 设计（Google Stitch）与 Rust + Flutter 桌面端开发遵守 `docs/governance/issue-and-milestone-spec.md` 四拍协同：先通过 `Design` Issue 定稿与冻结 Rust↔Flutter 契约，再前后端并行；通过 Stitch MCP/导出生成 Flutter 代码时，**必须映射项目统一 `ThemeData` / Design Tokens 与 `.arb` 多语言资源（中文主界面 + 英文展示）**，严禁硬编码样式与文本。
+6. **严禁将 Claude / 任何 AI 列为 Git 贡献者**：
    - 严禁把 Git Author / Committer 的姓名或邮箱修改为 Claude、`anthropic.com` 或任何 AI 工具。
    - 严禁在 Commit Message 或 PR 正文中附加指向 Claude / Anthropic 的 `Co-Authored-By:` 尾注、`Generated with [Claude Code]` 或会话链接。
-6. **GitHub Actions 2026 安全基线**：
+7. **GitHub Actions 2026 安全基线**：
    - 所有 Action 仅使用支持 **Node.js 24** 的主版本，且因 `LatteFly` 组织启用了 `sha_pinning_required: true`，工作流内所有非本地 `uses:` **必须锁定至完整 Commit SHA** 并附带版本注释（例如 `# v7.0.1`）；Linux Runner 统一使用 `ubuntu-24.04`。
    - 工作流顶层声明最小 `permissions`（默认 `{}` 或 `contents: read`），只读检出必须显式配置 `persist-credentials: false`。
    - **严禁使用 `pull_request_target`**；所有 PR 检查统一使用标准 `pull_request` 事件。
    - 正式发布工作流采用 **Draft-first**（先建 Draft → 上传产物/溯源 → 最后取消 Draft 发布），以配合仓库的 **Immutable Releases**。
    - `actions/github-script@v9` 为纯 ESM 运行时，脚本内禁止调用 `require('@actions/github')`。
-7. **变更必验证**：
+8. **变更必验证**：
    - 提交或声称完成前，必须在本地跑完对应语法校验、自动化测试或命令检查，并如实报告命令与实际输出。

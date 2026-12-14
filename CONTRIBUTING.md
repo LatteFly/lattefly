@@ -33,20 +33,21 @@ git config user.email "<你的 GitHub 隐私邮箱>"
 ## 三、标准开发闭环（Issue → Milestone → Branch → PR → Release）
 
 ### 1. Issue 规范
-- 使用 GitHub 原生 **Issue Types**（`Feature`、`Bug`、`Task`），已通过 `.github/ISSUE_TEMPLATE/*.yml` 自动绑定，禁用空白自由 Issue。
+- 使用组织原生 **Issue Types**（`Feature`、`Bug`、`Task`、`Design`、`Spike`），已通过 `.github/ISSUE_TEMPLATE/*.yml` 自动绑定，禁用空白自由 Issue；标题需遵守 `[<Type>]: <摘要>` 或 `[<Type>](<scope>): <摘要>`。
 - 较大需求建立父 Issue（`Feature` 或 `Task`）后，使用 GitHub 原生 **Sub-issues** 拆解为原子子任务（建议控制在 2 层以内）。
-- 标签仅沿用 GitHub 官方默认 10 个标签（`bug`、`enhancement`、`documentation`、`accessibility`、`good first issue`、`help wanted`、`question`、`invalid`、`duplicate`、`wontfix`）；状态流转与优先级使用 GitHub 原生 **Issue Statuses / Issue Fields**。
+- 标签仅沿用 GitHub 官方默认 10 个标签；状态流转使用 GitHub 原生 **Issue Statuses**（`Backlog` → `Todo` → `In progress` → `In review` → `Done`），轻重与排期使用组织原生 **Issue Fields**（`Priority`/`Effort`/`Start date`/`Target date`）。
+- 完整规则（含 POC 分级与 Google Stitch + Rust/Flutter 协同）见 `docs/governance/issue-and-milestone-spec.md`。
 
 ### 2. Milestone 规划
-- 每个发布版本对应一个 SemVer 里程碑（例如 `M0: 仓库治理基建`、`v0.1.0`、`v0.2.0`）。
-- 一个 Issue 同一时刻仅归属一个 Milestone；未能在当前周期交付的项在发版前显式移至下一里程碑。
+- 主里程碑使用整数编号（`M0`、`M1`、`M2`...），已关闭里程碑绝不重开；后续补充或修正统一新建一层小数里程碑（`M0.1`、`M0.2`...）或新开版本补丁里程碑。
+- 未关闭里程碑仅允许追加为完成既定目标所需的漏项或阻塞 Bug，非阻塞新想法留在 `Backlog` 或排入下一里程碑。
 
-### 3. 创建分支与开发
-- 在 Issue 页面点击右侧 **Create a branch**（或命令行 `git checkout -b <issue-id>-<short-slug>`）。
-- 遵循 `AGENTS.md` 中的工程与文档规范，完成开发与本地验证。
+### 3. 创建分支、状态流转与开发
+- 在 Issue 页面点击右侧 **Create a branch**（或命令行 `git checkout -b <issue-id>-<short-slug>`），并将 Issue 原生状态更新为 `In progress`。
+- 遵循 `AGENTS.md` 中的工程与文档规范，本地草稿放 `staging/<Milestone>/<issue-id>-<short-slug>/`，完成开发与本地验证。
 
 ### 4. 提交 PR 与自动验收放行
-- PR 目标分支必须为 `main`。
+- PR 目标分支必须为 `main`，且 **PR 标题必须符合 Conventional Commits**（如 `feat(ui): ...`、`fix(core): ...`、`docs(governance): ...`）。
 - PR 正文需使用 GitHub 官方 Closing Keyword 关联目标 Issue（例如 `Closes #12`），并逐项勾选 **验收条件** 中的任务列表（`- [x]`）。
 - **命令行自动合并（推荐日常流程）**：
   ```bash

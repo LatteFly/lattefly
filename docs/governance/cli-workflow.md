@@ -31,11 +31,12 @@ gh api --method POST /repos/LatteFly/lattefly/milestones \
 
 ### 2. 创建带原生 Issue Type 的 Issue
 ```bash
-# 创建 Feature / Bug / Task（milestone 为里程碑编号，如 1）
+# 创建 Feature / Bug / Task / Design / Spike（标题需匹配 [<Type>](<scope>): <摘要>）
 gh api --method POST /repos/LatteFly/lattefly/issues \
-  -f title="[Feature]: 支持多语言界面切换" \
+  -f title="[Feature](ui): 支持多语言界面切换" \
   -f type="Feature" \
-  -F milestone=1 \
+  -F milestone=2 \
+  -f "assignees[]=janssenkm" \
   -f "labels[]=enhancement" \
   -f body="## 背景\n...\n\n## 验收标准\n- [ ] 验收项 1"
 ```
@@ -53,22 +54,28 @@ gh api --method POST /repos/LatteFly/lattefly/issues/10/sub_issues \
 
 ## 三、分支开发与零手动 Approve 自动验收放行
 
-### 1. 基于最新 `main` 切分支
+### 1. 基于最新 `main` 切分支并推进原生状态
 ```bash
+# 切分支开工前将原生 Issue Status 更新为 In progress
+gh api --method PATCH -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" \
+  /repos/LatteFly/lattefly/issues/12 -f status="In progress" --jq '{number, status}'
+
 git checkout main && git pull --ff-only
 git checkout -b 12-short-slug
 ```
 
 ### 2. 开发、本地验证与提交
-- AI 工具遵守 `AGENTS.md`，草稿放 `/staging/`（被 `.gitignore` 忽略）。
+- AI 工具遵守 `AGENTS.md`，草稿与 L1 POC 放 `staging/<Milestone>/12-short-slug/`（被 `.gitignore` 忽略）。
 - 本地校验通过后正常提交并推送：
   ```bash
   git add <files>
-  git commit -m "feat: 实现 XXX 功能"
+  git commit -m "feat(ui): 实现 XXX 功能"
   git push -u origin 12-short-slug
   ```
 
 ### 3. 提 PR 路线 A：全自动放行（推荐日常变更）
+> PR 标题必须符合 Conventional Commits（如 `feat(ui): ...`、`fix(core): ...`、`docs(governance): ...`）。
+
 ```bash
 gh pr create --base main --head 12-short-slug --fill
 gh pr merge --auto --squash

@@ -1,0 +1,45 @@
+name: Spike
+description: 限时技术调研、可行性验证或 POC 实验（产出结论而非直接合入主干代码）
+title: "[Spike]: "
+type: Spike
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `Spike` 用于有时间上限的技术调研或 POC 实验。实验脏代码禁止直接合入 `main`；完成后沉淀结论即可标 `Done` 关闭。
+  - type: textarea
+    id: question
+    attributes:
+      label: 待验证的核心问题
+      description: 本次调研或 POC 要回答什么明确问题、解决什么未知风险？
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: 时间盒（Time-box）
+      description: 预设最大投入时间上限（到期即输出结论，避免无止境试验）。
+      placeholder: 例如：1 天 / 4 小时
+    validations:
+      required: true
+  - type: dropdown
+    id: poc-level
+    attributes:
+      label: POC 分级隔离方式
+      description: 选择实验代码存放层级（均不得直接合入 main）。
+      options:
+        - "L1: 本地 staging/<Milestone>/<id>-<slug>/poc/ 一次性实验（默认）"
+        - "L2: 独立临时分支 poc/<id>-<slug> 跑远端 CI 验证（严禁合入 main）"
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: deliverable
+    attributes:
+      label: 预期产出与判定标准
+      description: 说明结论沉淀去向（Issue 评论、`docs/spikes/` 或 `docs/adr/`）以及成功/失败判定指标。
+      placeholder: |
+        - [ ] 完成对照实验并记录实测数据
+        - [ ] 结论已写入 Issue 评论或沉淀至 docs/spikes/ / docs/adr/
+    validations:
+      required: true
