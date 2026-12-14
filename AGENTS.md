@@ -56,6 +56,7 @@
    - 严禁在本仓库混挂 SHA-1 格式的 Git Submodule；因 Cargo 当前版本（如 `1.99.1`）初始化 `.cargo/git/db/` 默认采用 SHA-1，即使开启 `net.git-fetch-with-cli = true` 仍无法直接拉取 SHA-256 Git 远端（`mismatched algorithms`），跨仓共享 Rust Crate 统一采用版本化包发布（私有/公开 Cargo Registry）或本地 `git -c init.defaultObjectFormat=sha256 clone` + `path` 依赖。
 4. **本地暂存区、POC 与密钥保护**：
    - 本地草稿、调研与 L1 POC 实验按 `staging/<Milestone>/<issue-id>-<short-slug>/`（未立项放 `staging/_inbox/`）组织；`/staging/` 下除 `staging/README.md` 外全部忽略，严禁 `git add -f` 入库。
+   - 新模块开工与契约冻结前按 [模块前置调研规范](docs/governance/research-spec.md) 核对已有证据。关键未知项先派发限时 `Spike`，在父 Issue 记录可实施范围、阻塞项与复核条件。沿用已验证方案的小改可直接引用原结论。
    - 技术调研与实验统一立项为 `Spike` Issue（L1 本地 `/staging/` 验证；需远端 CI 验证的 L2 实验推入临时分支 `poc/<id>-<slug>`，**严禁将实验分支合入 `main`**），结论沉淀至 Issue 评论、`docs/spikes/` 或 `docs/adr/`。
    - 严禁提交任何明文 `.env`、`*.pem`、`*.key`、API Key（含 Google Stitch API Key）或 Token 至任何 Git 仓库（私有密钥仓仅存强加密密文与无明文台账；CI 凭据存 GitHub Environment Secrets；本机密钥存密码管理器）。
 5. **架构记忆与 UI 协同（Roadmap + ADR + Google Stitch + Rust/Flutter）**：
