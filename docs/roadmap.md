@@ -218,7 +218,7 @@ crates/
 - **主题清单**：Google Material（浅色/深色默认主题）+ 复古系列（Windows 3.1、Windows 98、Windows XP、Windows 10 经典 Metro/Fluent、早期 Classic Mac，均严格保持零布局位移）。
 - **三层目录落位（设计文档、令牌数据、绘制代码分离）**：
   1. `docs/design/`：存放工作台信息架构（`design-system.md`）、各主题视觉对比度规范（`themes/*.md`）以及各业务域在 Google Stitch **Pin 定稿**后的交互规范与契约文档（`features/<domain>.md`），过程草图与大尺寸参考图统一放 `staging/` 不入库；
-  2. `crates/app/ltf-theme-spec/` + `assets/themes/*.toml`：跨端主题契约与声明式纯数据主题包（单一事实来源），供 Rust 终端（`ltf-term-vt`）、ER 模型图（`ltf-graph-layout`）与 Flutter UI 共享同一套色板和对比度校验；
+  2. `crates/app/ltf-theme-spec/` + `assets/themes/*.toml`：跨端主题契约与声明式纯数据主题包（单一事实来源）；`ltf-theme-spec` 位于 L4，由 `ltf-runtime` / `ltf-ffi` 与 Flutter UI 统一读取并向 L3 终端（`ltf-term-vt` 索引模式）与模型图（`ltf-graph-layout`）完成色板映射，L3 严禁逆向依赖 L4；
   3. `ui/lib/theme/`（含 `chrome/`）+ `ui/test/golden/`：承载皮肤绘制（如 Material 圆角阴影与 Win98 3D 凸起边框 `ChromePainter`）及坐标/Golden 回归测试，业务页面禁止出现硬编码颜色、字号、间距与文本。
 - **三阶段里程碑节奏**：
   1. **`M1`（底座与母版）**：定稿主工作台信息架构与冻结 `LayoutMetrics`（`docs/design/design-system.md`），交付默认 Google Material 浅/深色主题与三类字体底座，并用 **1 个复古控件皮肤探针（如 Win98 3D 边框按钮与面板框）**跑通 `ChromePainter` 抽象与零布局位移验证；
