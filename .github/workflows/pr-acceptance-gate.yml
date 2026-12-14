@@ -1,0 +1,180 @@
+name: PR Acceptance Gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited, converted_to_draft]
+    branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  acceptance-gate:
+    name: Acceptance Gate
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Run PR acceptance and contributor policy checks
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) {
+              core.setFailed("未检测到 pull_request 上下文。");
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const repoFullName = `${owner}/${repo}`.toLowerCase();
+
+            // 1. 禁止 Draft PR 通过 `skipped` 绕过门禁
+            if (pr.draft) {
+              core.setFailed("Draft PR 不可通过验收门禁，请在准备就绪后转为 Ready for review。");
+              return;
+            }
+
+            // 剥离 Markdown 代码块（fenced/indented）和 HTML 注释，避免文档示例触发自锁
+            function stripCodeAndComments(text, stripHtmlComments = false) {
+              if (!text) return "";
+              let out = text.replace(/\r\n/g, "\n");
+              out = out.replace(/```[\s\S]*?```/g, "\n");
+              out = out.replace(/~~~[\s\S]*?~~~/g, "\n");
+              if (stripHtmlComments) {
+                out = out.replace(/<!--[\s\S]*?-->/g, "\n");
+              }
+              out = out
+                .split("\n")
+                .filter((line) => !/^(?: {4}|\t)/.test(line))
+                .join("\n");
+              return out;
+            }
+
+            const disallowedTrailerRe = /^\s*co-authored-by:\s*.*(claude|anthropic\.com)/im;
+            const disallowedFooterRe = /noreply@anthropic\.com|generated with \[claude code\]|claude\.com\/claude-code\/session\//i;
+            const disallowedEmailRe = /@anthropic\.com$/i;
+            const disallowedLoginRe = /^(claude|anthropic([-_].*)?)$/i;
+
+            // 2. 全量防 Claude 贡献者检查（对所有 PR 均执行，包括 Dependabot）
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              owner,
+              repo,
+              pull_number: pr.number,
+              per_page: 100,
+            });
+
+            const violations = [];
+            for (const c of commits) {
+              const shaShort = (c.sha || "").slice(0, 12);
+              const authorEmail = c.commit?.author?.email || "";
+              const committerEmail = c.commit?.committer?.email || "";
+              const authorName = c.commit?.author?.name || "";
+              const committerName = c.commit?.committer?.name || "";
+              const authorLogin = c.author?.login || "";
+              const committerLogin = c.committer?.login || "";
+
+              if (disallowedEmailRe.test(authorEmail) || disallowedEmailRe.test(committerEmail)) {
+                violations.push(`Commit ${shaShort}: 作者/提交者邮箱包含禁止域 (@anthropic.com)`);
+              }
+              if (/^claude(\s+code)?$/i.test(authorName.trim()) || /^claude(\s+code)?$/i.test(committerName.trim())) {
+                violations.push(`Commit ${shaShort}: 作者/提交者名称为 Claude`);
+              }
+              if (disallowedLoginRe.test(authorLogin) || disallowedLoginRe.test(committerLogin)) {
+                violations.push(`Commit ${shaShort}: 关联 GitHub 账号为 Claude/Anthropic`);
+              }
+
+              const cleanCommitMsg = stripCodeAndComments(c.commit?.message || "", false);
+              if (disallowedTrailerRe.test(cleanCommitMsg) || disallowedFooterRe.test(cleanCommitMsg)) {
+                violations.push(`Commit ${shaShort}: 提交信息包含禁止的 Claude/Anthropic 共同作者尾注或会话链接`);
+              }
+            }
+
+            const bodyWithoutCode = stripCodeAndComments(pr.body || "", true);
+            if (disallowedTrailerRe.test(bodyWithoutCode) || disallowedFooterRe.test(bodyWithoutCode)) {
+              violations.push("PR 正文包含禁止的 Claude/Anthropic Co-Authored-By 尾注或会话链接");
+            }
+
+            if (violations.length > 0) {
+              core.setFailed(`贡献者规范拦截：\n- ${violations.join("\n- ")}`);
+              return;
+            }
+
+            // 3. Dependabot PR 精准豁免业务 Issue 与人工清单，显式成功退出
+            if (pr.user?.login === "dependabot[bot]") {
+              await core.summary
+                .addHeading("Acceptance Gate 通过（Dependabot 自动依赖更新）")
+                .addRaw("已通过贡献者身份安全校验；Dependabot PR 豁免业务 Issue 关联与人工验收清单。\n")
+                .write();
+              return;
+            }
+
+            // 4. GraphQL 查询 closingIssuesReferences（含退避重试以消除 opened/edited 异步索引延迟）
+            const query = `
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    closingIssuesReferences(first: 20) {
+                      nodes {
+                        number
+                        state
+                        repository {
+                          nameWithOwner
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            let closingNodes = [];
+            for (let attempt = 1; attempt <= 4; attempt++) {
+              const res = await github.graphql(query, { owner, repo, number: pr.number });
+              closingNodes = res?.repository?.pullRequest?.closingIssuesReferences?.nodes || [];
+              if (closingNodes.length > 0 || attempt === 4) {
+                break;
+              }
+              core.info(`closingIssuesReferences 暂为空（第 ${attempt} 次），等待 4 秒后重试以规避异步索引延迟...`);
+              await new Promise((resolve) => setTimeout(resolve, 4000));
+            }
+
+            const openLocalIssues = closingNodes.filter(
+              (n) =>
+                n &&
+                n.state === "OPEN" &&
+                (n.repository?.nameWithOwner || "").toLowerCase() === repoFullName
+            );
+
+            if (openLocalIssues.length === 0) {
+              core.setFailed(
+                "未检测到有效的本仓库 Open Issue 关联！请在 PR 正文使用 `Closes #编号`、`Fixes #编号` 或 `Resolves #编号` 关联一个 Open 状态的 Issue。"
+              );
+              return;
+            }
+
+            // 5. 统计真实验收清单勾选状态（基于已剥离代码块和 HTML 注释的 PR 正文）
+            const taskLines = bodyWithoutCode.match(/^[ \t]*[-*+][ \t]+\[[xX ]\][ \t]+\S.*$/gm) || [];
+            const checkedCount = taskLines.filter((l) => /^[ \t]*[-*+][ \t]+\[[xX]\][ \t]+/.test(l)).length;
+            const uncheckedCount = taskLines.length - checkedCount;
+
+            if (checkedCount < 1 || uncheckedCount > 0) {
+              core.setFailed(
+                `PR 验收清单未全部完成：需至少包含 1 个已勾选 \`- [x]\` 且未勾选项为 0（当前：已勾选 ${checkedCount} 项，未勾选 ${uncheckedCount} 项）。`
+              );
+              return;
+            }
+
+            const issueList = openLocalIssues.map((i) => `#${i.number}`).join(", ");
+            await core.summary
+              .addHeading("Acceptance Gate 全部通过")
+              .addList([
+                `关联 Open Issue：${issueList}`,
+                `验收清单状态：${checkedCount} / ${taskLines.length} 已完成`,
+                `贡献者与提交检查：共校验 ${commits.length} 个提交，无违规署名`,
+                `下一步：已开启 Auto-Merge 将自动 Squash 合入；或运行 \`gh pr merge ${pr.number} --squash --delete-branch\` 完成合并。`,
+              ])
+              .write();

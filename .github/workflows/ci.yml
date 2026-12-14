@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  merge_group:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate-github-configs:
+    name: Validate GitHub Configs & Workflows
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate YAML, JSON, staging tracking, AI docs and workflow safety
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import subprocess
+          import sys
+          import yaml
+
+          # 1. 校验 .github 下所有 YAML 语法及 Issue Forms 必填字段
+          yml_files = sorted(
+              list(pathlib.Path(".github").rglob("*.yml"))
+              + list(pathlib.Path(".github").rglob("*.yaml"))
+          )
+          if not yml_files:
+              sys.exit("未在 .github/ 下找到任何 YAML 文件")
+
+          valid_form_types = {"markdown", "input", "textarea", "dropdown", "checkboxes", "upload"}
+          forbidden_event = "pull_request_" + "target"
+          sha_pin_re = re.compile(r"^[^@]+@[0-9a-fA-F]{40,64}$")
+
+          def iter_uses(node):
+              if isinstance(node, dict):
+                  for k, v in node.items():
+                      if k == "uses" and isinstance(v, str):
+                          yield v
+                      else:
+                          yield from iter_uses(v)
+              elif isinstance(node, list):
+                  for item in node:
+                      yield from iter_uses(item)
+
+          for path in yml_files:
+              text = path.read_text(encoding="utf-8")
+              data = yaml.safe_load(text)
+              if not isinstance(data, dict):
+                  sys.exit(f"{path} 必须是 YAML Mapping")
+
+              if path.parent.name == "ISSUE_TEMPLATE" and path.name != "config.yml":
+                  for key in ("name", "description", "type", "body"):
+                      if key not in data:
+                          sys.exit(f"{path} 缺少必填字段: {key}")
+                  for item in data["body"]:
+                      if item.get("type") not in valid_form_types:
+                          sys.exit(f"{path} 包含无效表单字段类型: {item.get('type')}")
+
+              if path.parent.name == "workflows":
+                  on_cfg = data.get("on", data.get(True, {}))
+                  if isinstance(on_cfg, list) and forbidden_event in on_cfg:
+                      sys.exit(f"{path} 违反安全基线：禁止使用 {forbidden_event}")
+                  if isinstance(on_cfg, dict) and forbidden_event in on_cfg:
+                      sys.exit(f"{path} 违反安全基线：禁止使用 {forbidden_event}")
+                  if isinstance(on_cfg, str) and on_cfg == forbidden_event:
+                      sys.exit(f"{path} 违反安全基线：禁止使用 {forbidden_event}")
+                  for ref in iter_uses(data):
+                      if ref.startswith("./") or ref.startswith("docker://"):
+                          continue
+                      if not sha_pin_re.match(ref):
+                          sys.exit(f"{path} 违反组织 SHA 锁定策略：uses 必须固定为完整 Commit SHA（当前: {ref}）")
+
+              print(f"OK: {path}")
+
+          # 2. 校验 .claude/settings.json 语法
+          claude_cfg = pathlib.Path(".claude/settings.json")
+          if claude_cfg.exists():
+              json.loads(claude_cfg.read_text(encoding="utf-8"))
+              print(f"OK: {claude_cfg}")
+
+          # 3. 校验 staging/ 目录下仅允许 staging/README.md 被 Git 跟踪
+          tracked_staging = subprocess.check_output(
+              ["git", "ls-files", "staging"], text=True
+          ).splitlines()
+          unexpected = [f for f in tracked_staging if f != "staging/README.md"]
+          if unexpected:
+              sys.exit(f"staging/ 目录存在被跟踪的草稿文件: {unexpected}")
+          print(f"OK: staging tracked files = {tracked_staging}")
+
+          # 4. 校验 AI 协作入口文件完整性
+          for required in ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md"):
+              p = pathlib.Path(required)
+              if not p.is_file():
+                  sys.exit(f"缺少 AI 协作入口文件: {required}")
+          for ref_file in ("CLAUDE.md", "GEMINI.md"):
+              content = pathlib.Path(ref_file).read_text(encoding="utf-8")
+              if "@./AGENTS.md" not in content:
+                  sys.exit(f"{ref_file} 必须包含 @./AGENTS.md 导入指令")
+          copilot = pathlib.Path(".github/copilot-instructions.md").read_text(encoding="utf-8")
+          if "AGENTS.md" not in copilot:
+              sys.exit(".github/copilot-instructions.md 必须明确指向 AGENTS.md")
+          print("OK: AI governance files verified")
+          PY
+
+      - name: Verify actions lockfile when present
+        run: |
+          if [[ -f ".github/workflows/actions.lock" ]]; then
+            if gh actions-lock --help >/dev/null 2>&1; then
+              gh actions-lock --verify
+            else
+              echo "Notice: actions.lock exists; gh actions-lock extension not installed on default runner."
+            fi
+          else
+            echo "Notice: .github/workflows/actions.lock not generated yet (see docs/governance/cli-workflow.md)."
+          fi
+
+  # 后续接入具体项目语言栈时，可在此扩展或通过 workflow_call 挂载构建与单元测试
+  project-checks:
+    name: Project Build & Test
+    runs-on: ubuntu-24.04
+    needs: validate-github-configs
+    steps:
+      - name: Placeholder project check
+        run: echo "Project source code not initialized yet (M0 governance phase)."
