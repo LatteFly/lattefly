@@ -1,0 +1,27 @@
+{
+  "@@locale": "zh",
+  "appTitle": "LatteFly 运维工作台",
+  "@appTitle": {
+    "description": "应用主标题"
+  },
+  "shellHeadline": "LatteFly 桌面工作台骨架已就绪",
+  "@shellHeadline": {
+    "description": "M1 桌面壳主标题"
+  },
+  "shellSubtitle": "安全第一 · 性能第二 · 美工第三",
+  "@shellSubtitle": {
+    "description": "M1 桌面壳工程优先级副标题"
+  },
+  "switchLanguageTooltip": "切换界面语言（中文 / English）",
+  "@switchLanguageTooltip": {
+    "description": "语言切换按钮提示"
+  },
+  "localeZhLabel": "当前语言：简体中文",
+  "@localeZhLabel": {
+    "description": "中文语言状态标签"
+  },
+  "localeEnLabel": "当前语言：English",
+  "@localeEnLabel": {
+    "description": "英文语言状态标签"
+  }
+}

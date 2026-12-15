@@ -127,11 +127,212 @@ jobs:
           print("OK: No broken file:// links in Markdown docs")
           PY
 
-  # 后续接入具体项目语言栈时，可在此扩展或通过 workflow_call 挂载构建与单元测试
+  rust-governance:
+    name: Rust Governance & Lint Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Cargo artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-gov-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            rust-gov-${{ runner.os }}-
+
+      - name: Setup Rust stable with rustfmt and clippy
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          fi
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup default stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Install verified cargo-deny 0.22.3
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz" \
+            -o /tmp/cargo-deny.tar.gz
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  /tmp/cargo-deny.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/cargo-deny.tar.gz -C /tmp --strip-components=1 "cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny"
+          mv /tmp/cargo-deny "$HOME/.local/bin/cargo-deny"
+          chmod +x "$HOME/.local/bin/cargo-deny"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check formatting and Clippy lints
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Run Workspace governance gate & negative tests
+        run: |
+          python3 scripts/check_workspace_governance.py
+          python3 -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Run cargo-deny checks
+        run: cargo deny check
+
+      - name: Run Workspace unit tests
+        run: cargo test --locked --workspace
+
+  rust-matrix:
+    name: Rust Build & Test (${{ matrix.label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-amd64
+            runner: ubuntu-24.04
+          - label: linux-arm64
+            runner: ubuntu-24.04-arm
+          - label: windows-amd64
+            runner: windows-2025
+          - label: windows-arm64
+            runner: windows-11-arm
+          - label: macos-arm64
+            runner: macos-latest
+          - label: macos-amd64
+            runner: macos-15-intel
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Cargo artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ matrix.label }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            rust-${{ matrix.label }}-
+
+      - name: Setup Rust stable toolchain
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              ARCH_SUFFIX="x86_64"
+              if [ "$RUNNER_ARCH" = "ARM64" ]; then
+                ARCH_SUFFIX="aarch64"
+              fi
+              curl --proto '=https' --tlsv1.2 -fsSL "https://win.rustup.rs/${ARCH_SUFFIX}" -o "$RUNNER_TEMP/rustup-init.exe"
+              "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain stable
+            else
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            fi
+          fi
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if command -v cygpath >/dev/null 2>&1; then
+            cygpath -w "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          else
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Check and test Rust workspace
+        run: |
+          cargo check --locked --workspace --all-targets
+          cargo test --locked --workspace
+
+  flutter-desktop:
+    name: Flutter Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+          - os: macos
+            runner: macos-latest
+          - os: windows
+            runner: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Linux desktop build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Setup official Flutter stable SDK
+        run: |
+          FLUTTER_DIR="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$FLUTTER_DIR"
+          if command -v cygpath >/dev/null 2>&1; then
+            cygpath -w "$FLUTTER_DIR/bin" >> "$GITHUB_PATH"
+            export PATH="$FLUTTER_DIR/bin:$PATH"
+          else
+            echo "$FLUTTER_DIR/bin" >> "$GITHUB_PATH"
+            export PATH="$FLUTTER_DIR/bin:$PATH"
+          fi
+          flutter --version
+          flutter config --no-analytics --enable-${{ matrix.os }}-desktop
+
+      - name: Fetch packages, generate l10n, analyze and test
+        working-directory: ui
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter analyze
+          flutter test
+
+      - name: Bootstrap platform runner and build desktop shell
+        working-directory: ui
+        run: |
+          if [ ! -d "${{ matrix.os }}" ]; then
+            flutter create --platforms=${{ matrix.os }} --project-name lattefly_ui --org dev.lattefly .
+          fi
+          flutter build ${{ matrix.os }} --release
+
+  # 保留与 main 分支 Ruleset 完全一致的状态检查上下文名称 "Project Build & Test"
   project-checks:
     name: Project Build & Test
     runs-on: ubuntu-24.04
-    needs: validate-github-configs
+    permissions: {}
+    needs:
+      - validate-github-configs
+      - rust-governance
+      - rust-matrix
+      - flutter-desktop
+    if: always()
     steps:
-      - name: Placeholder project check
-        run: echo "Project source code not initialized yet (ready for M1)."
+      - name: Verify all required CI gates and matrices succeeded
+        run: |
+          echo "validate-github-configs: ${{ needs.validate-github-configs.result }}"
+          echo "rust-governance: ${{ needs.rust-governance.result }}"
+          echo "rust-matrix: ${{ needs.rust-matrix.result }}"
+          echo "flutter-desktop: ${{ needs.flutter-desktop.result }}"
+          if [ "${{ needs.validate-github-configs.result }}" != "success" ] || \
+             [ "${{ needs.rust-governance.result }}" != "success" ] || \
+             [ "${{ needs.rust-matrix.result }}" != "success" ] || \
+             [ "${{ needs.flutter-desktop.result }}" != "success" ]; then
+            echo "One or more required CI jobs did not succeed."
+            exit 1
+          fi
+          echo "All workspace governance, multi-arch Rust, and Flutter desktop checks passed."

@@ -66,7 +66,7 @@
    - 严禁把 Git Author / Committer 的姓名或邮箱修改为 Claude、`anthropic.com` 或任何 AI 工具。
    - 严禁在 Commit Message 或 PR 正文中附加指向 Claude / Anthropic 的 `Co-Authored-By:` 尾注、`Generated with [Claude Code]` 或会话链接。
 7. **GitHub Actions 2026 安全基线**：
-   - 所有 Action 仅使用支持 **Node.js 24** 的主版本，且因 `LatteFly` 组织启用了 `sha_pinning_required: true`，工作流内所有非本地 `uses:` **必须锁定至完整 Commit SHA** 并附带版本注释（例如 `# v7.0.1`）；Linux Runner 统一使用 `ubuntu-24.04`。
+   - 所有 Action 仅使用支持 **Node.js 24** 的主版本，且因 `LatteFly` 组织启用了 `sha_pinning_required: true`，工作流内所有非本地 `uses:` **必须锁定至完整 Commit SHA** 并附带版本注释（例如 `# v7.0.1`）；Linux Runner 统一使用 Ubuntu 24.04 系列（AMD64 使用 `ubuntu-24.04`，ARM64 使用 `ubuntu-24.04-arm`）。
    - 工作流顶层声明最小 `permissions`（默认 `{}` 或 `contents: read`），只读检出必须显式配置 `persist-credentials: false`。
    - **严禁使用 `pull_request_target`**；所有 PR 检查统一使用标准 `pull_request` 事件。
    - 正式发布工作流采用 **Draft-first**（先建 Draft → 上传产物/溯源 → 最后取消 Draft 发布），以配合仓库的 **Immutable Releases**。

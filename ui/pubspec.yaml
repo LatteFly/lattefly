@@ -1,0 +1,24 @@
+name: lattefly_ui
+description: LatteFly 极薄桌面 UI 壳骨架（ADR-1 / ADR-6）
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '^3.13.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  material_ui: ^1.13.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true

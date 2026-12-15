@@ -1,0 +1,43 @@
+# cargo-deny 配置（version = 2）
+# 对齐 ADR-1 与 ADR-5：严禁未受控原生 C 库及非 Pure-Rust SQLite/SSH/TLS 绑定
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "MPL-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = [
+    { crate = "libsqlite3-sys", reason = "ADR-5：严禁静态或动态链接 C 版 libsqlite3，须走 Pure Rust" },
+    { crate = "rusqlite", reason = "ADR-5：禁止依赖 C libsqlite3 封装" },
+    { crate = "openssl-sys", reason = "ADR-1/ADR-3：禁止 C OpenSSL 原生依赖，统一使用 Pure Rust TLS" },
+    { crate = "libssh2-sys", reason = "ADR-1/ADR-3：禁止 C libssh2，统一使用 Pure Rust SSH" },
+    { crate = "pq-sys", reason = "ADR-5：禁止 libpq C 绑定，统一使用 Pure Rust 驱动" },
+    { crate = "mysqlclient-sys", reason = "ADR-5：禁止 C mysqlclient 绑定，统一使用 Pure Rust 驱动" },
+    { crate = "curl-sys", reason = "ADR-1/ADR-3：禁止 C libcurl 绑定" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
