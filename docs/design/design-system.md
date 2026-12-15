@@ -322,7 +322,7 @@ ui_font = ["system-ui", "Noto Sans CJK SC", "Microsoft YaHei UI"]
 code_font = ["monospace", "Noto Sans Mono CJK SC"]
 table_font = ["monospace", "Noto Sans Mono CJK SC"]
 
-ansi_0 = "#4B5563"
+ansi_0 = "#7D8794"
 ansi_1 = "#F28B82"
 ansi_2 = "#81C995"
 ansi_3 = "#FDD663"
