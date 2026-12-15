@@ -6,14 +6,16 @@
 
 凭据不进入 Git。启动器按以下顺序读取：
 
-1. 当前进程环境变量；进程值优先。
+1. 当前进程环境变量；进程值优先。首选变量名为 `APIKEY_STITCH`。
 2. `$XDG_CONFIG_HOME/lattefly/stitch.env`，未设置 XDG 目录时为 `~/.config/lattefly/stitch.env`。
 3. 可用 `LATTEFLY_STITCH_ENV` 指定其他用户级文件路径。
+
+启动器将 `APIKEY_STITCH` 映射为官方 MCP 所需的 `STITCH_API_KEY`。兼容旧的 `STITCH_API_KEY`；两者同时存在时，`APIKEY_STITCH` 优先。
 
 文件示例（不要在仓库中创建此文件）：
 
 ```bash
-STITCH_API_KEY='你的密钥'
+APIKEY_STITCH='你的密钥'
 ```
 
 凭据文件放在仓库外，并限制为仅当前用户可读写：
@@ -23,9 +25,9 @@ chmod 600 ~/.config/lattefly/stitch.env
 git check-ignore -v .env
 ```
 
-如果文件已存在但 `STITCH_API_KEY` 为空，需要先在 Stitch 的 Settings → API Keys 创建密钥，再写入该用户级文件。不要粘贴到 Issue、PR 或聊天中。
+如果文件已存在但 `APIKEY_STITCH` 为空，需要先在 Stitch 的 Settings → API Keys 创建密钥，再写入该用户级文件。不要粘贴到 Issue、PR 或聊天中。
 
-也支持 `STITCH_ACCESS_TOKEN`、`GOOGLE_CLOUD_PROJECT` 和 `STITCH_PROJECT_ID`。OAuth Access Token 会过期；需要自动续期时，使用 Google Cloud / gcloud ADC 获取新 Token 后更新用户级配置。API Key 与 Access Token 至少设置一个。
+也支持 `STITCH_API_KEY`、`STITCH_ACCESS_TOKEN`、`GOOGLE_CLOUD_PROJECT` 和 `STITCH_PROJECT_ID`。OAuth Access Token 会过期；需要自动续期时，使用 Google Cloud / gcloud ADC 获取新 Token 后更新用户级配置。API Key 与 Access Token 至少设置一个。
 
 ## 各工具配置
 

@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const PACKAGE = '@google/stitch@0.14.1';
-const KEYS = ['STITCH_API_KEY', 'STITCH_ACCESS_TOKEN', 'GOOGLE_CLOUD_PROJECT', 'STITCH_PROJECT_ID'];
+const INPUT_KEYS = ['APIKEY_STITCH', 'STITCH_API_KEY', 'STITCH_ACCESS_TOKEN', 'GOOGLE_CLOUD_PROJECT', 'STITCH_PROJECT_ID'];
 
 function readCredentialFile(path) {
   const values = {};
@@ -15,7 +15,7 @@ function readCredentialFile(path) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const match = /^(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (!match || !KEYS.includes(match[1])) continue;
+    if (!match || !INPUT_KEYS.includes(match[1])) continue;
     let value = match[2].trim();
     if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
@@ -35,12 +35,13 @@ try {
 }
 
 const env = { ...process.env };
-for (const key of KEYS) {
+for (const key of INPUT_KEYS) {
   if (env[key]) continue;
   const value = fileValues[key];
   if (value) env[key] = value;
 }
 
+if (env.APIKEY_STITCH && !env.STITCH_API_KEY) env.STITCH_API_KEY = env.APIKEY_STITCH;
 if (!env.STITCH_API_KEY && !env.STITCH_ACCESS_TOKEN) {
   console.error(`缺少 Stitch 凭据：请设置 STITCH_API_KEY，或创建权限为 600 的 ${credentialFile}`);
   process.exit(2);
