@@ -1,18 +1,20 @@
 # LatteFly 桌面工作台设计契约（v2）
 
-> **状态：已定稿（v2，2026-12-15 维护者确认完成 Stitch 母版矩阵复核与契约冻结）。**
+> **状态：既有 15 屏基线已定稿（2026-12-15 `#32`）；本次新增现代 macOS 原生明/暗 6 屏（`#42`）待维护者 Pin 确认。**
 >
-> - **Stitch 项目**：`LatteFly`（Project ID `6557644958635803078`，会话 ID `1888279204185666945`）
-> - **v2 母版矩阵（5 套主题 × 3 个核心页面 = 15 屏，`1440 × 900` 客户区）**：
->   - **Material 深色三版**：工作态 `node_10054462412070205933` · M1 启动壳 `node_16529493060652031603` · ER 模型图 `node_5173202715425902987`
->   - **Material 浅色三版**：工作态 `node_10081698698260020908` · M1 启动壳 `node_6650335585289035593` · ER 模型图 `node_18367884044805001561`
->   - **Windows Classic 三版**：工作态 `node_15625468062415578910` · M1 启动壳 `node_14009372957718235342` · ER 模型图 `node_8380985335570390086`
->   - **Inspinia 经典三版**：工作态 `node_15561428107097728266` · M1 启动壳 `node_7974548149737198014` · ER 模型图 `node_1720693164488139648`
->   - **Classic Mac 三版**：工作态 `node_13235699047729514410` · M1 启动壳 `node_9339698768100495880` · ER 模型图 `node_17687128575950944361`
+> - **Stitch 项目**：`LatteFly`（Project ID `6557644958635803078`；主会话 `1888279204185666945`，macOS 扩展会话 `13507350510797508861` / `13161491914451951326` / `2699031529456987397`）
+> - **v2 母版矩阵（7 套主题 × 3 个核心页面 = 21 屏，`1440 × 900` 客户区）**：
+>   - **Material 深色三版（#32 已定稿）**：工作态 `node_10054462412070205933` · M1 启动壳 `node_16529493060652031603` · ER 模型图 `node_5173202715425902987`
+>   - **Material 浅色三版（#32 已定稿）**：工作态 `node_10081698698260020908` · M1 启动壳 `node_6650335585289035593` · ER 模型图 `node_18367884044805001561`
+>   - **Windows Classic 三版（#32 已定稿）**：工作态 `node_15625468062415578910` · M1 启动壳 `node_14009372957718235342` · ER 模型图 `node_8380985335570390086`
+>   - **Inspinia 经典三版（#32 已定稿）**：工作态 `node_15561428107097728266` · M1 启动壳 `node_7974548149737198014` · ER 模型图 `node_1720693164488139648`
+>   - **Classic Mac 三版（#32 已定稿）**：工作态 `node_13235699047729514410` · M1 启动壳 `node_9339698768100495880` · ER 模型图 `node_17687128575950944361`
+>   - **macOS 原生浅色三版（#42 待确认）**：工作态 `node_2907162105014479643` · M1 启动壳 `node_9514712841330266913` · ER 模型图 `node_11936179794209398750`
+>   - **macOS 原生深色三版（#42 待确认）**：工作态 `node_4021050184690786776` · M1 启动壳 `node_7091414294577051465` · ER 模型图 `node_8713937336618215972`
 > - **v1 清理状态**：旧版 v1 草稿（`node_15213839214771512758`）及本地旧暂存已彻底移除。
-> - **本地过程归档**：`staging/M1/32-workbench-design/v2-screens/`（全部 15 屏 HTML 归档于本地忽略目录，不入库）
+> - **本地过程归档**：`staging/M1/32-workbench-design/v2-screens/` 与 `staging/M1/42-macos-modern-design/screens/`（全部 21 屏 HTML 归档于本地忽略目录，不入库）
 >
-> 本文档与 Stitch v2 十五屏矩阵（Project `6557644958635803078`）已由维护者确认定稿。`LayoutMetrics`、五区 IDE 骨架、三类字体、主题 TOML Schema、Rust↔Flutter 控制面契约与 `.arb` Key 清单正式冻结，作为 `#26` 及后续里程碑实施依据；如需调整已冻结度量，须另开 Design Issue 评审。
+> 原有 15 屏与 `LayoutMetrics`、五区 IDE 骨架、三类字体、主题 TOML Schema、Rust↔Flutter 控制面契约及 `.arb` Key 清单已于 2026-12-15 定稿冻结，作为 `#26` 及后续里程碑实施依据；本次 `#42` 补充的现代 macOS 原生明/暗 6 屏待维护者在 Stitch 复核确认。
 
 ---
 
@@ -108,9 +110,9 @@
 
 - **交互规则**：点击当前已激活的顶部业务图标，切换上下文侧栏的展开/折叠（等价于 `Ctrl+B`）；点击未激活图标，若侧栏处于折叠态则自动展开并切换到该域上下文。
 
-### 2.4 v2 十五屏设计矩阵与对照职责
+### 2.4 v2 二十一屏设计矩阵与对照职责
 
-为全面验证「换肤不换布局」与跨业务域复用能力，Stitch 画布保留 **5 套主题 × 3 个核心页面 = 15 张 v2 屏**（全部共享 `48 / 264(0) / 40 / 28 / 24` 五区外框与 `1440 × 900` 客户区基准）：
+为全面验证「换肤不换布局」与跨业务域复用能力，Stitch 画布保留 **7 套主题 × 3 个核心页面 = 21 张 v2 屏**（全部共享 `48 / 264(0) / 40 / 28 / 24` 五区外框与 `1440 × 900` 客户区基准）：
 
 | 主题皮肤 | 高密度工作态（SSH + SQL/表格分屏） | M1 启动壳（真实空态 + 字体/探针） | ER 模型图工作态（分组 + 锁定 + 正交路由） |
 | :--- | :--- | :--- | :--- |
@@ -119,6 +121,8 @@
 | **Windows Classic（零位移复古验证）** | [`node_15625468062415578910`](https://stitch.google.com/projects/6557644958635803078?node-id=node_15625468062415578910) | [`node_14009372957718235342`](https://stitch.google.com/projects/6557644958635803078?node-id=node_14009372957718235342) | [`node_8380985335570390086`](https://stitch.google.com/projects/6557644958635803078?node-id=node_8380985335570390086) |
 | **Inspinia 经典（色调映射参考）** | [`node_15561428107097728266`](https://stitch.google.com/projects/6557644958635803078?node-id=node_15561428107097728266) | [`node_7974548149737198014`](https://stitch.google.com/projects/6557644958635803078?node-id=node_7974548149737198014) | [`node_1720693164488139648`](https://stitch.google.com/projects/6557644958635803078?node-id=node_1720693164488139648) |
 | **Classic Mac（早期 Platinum）** | [`node_13235699047729514410`](https://stitch.google.com/projects/6557644958635803078?node-id=node_13235699047729514410) | [`node_9339698768100495880`](https://stitch.google.com/projects/6557644958635803078?node-id=node_9339698768100495880) | [`node_17687128575950944361`](https://stitch.google.com/projects/6557644958635803078?node-id=node_17687128575950944361) |
+| **macOS 原生浅色（#42 待确认）** | [`node_2907162105014479643`](https://stitch.google.com/projects/6557644958635803078?node-id=node_2907162105014479643) | [`node_9514712841330266913`](https://stitch.google.com/projects/6557644958635803078?node-id=node_9514712841330266913) | [`node_11936179794209398750`](https://stitch.google.com/projects/6557644958635803078?node-id=node_11936179794209398750) |
+| **macOS 原生深色（#42 待确认）** | [`node_4021050184690786776`](https://stitch.google.com/projects/6557644958635803078?node-id=node_4021050184690786776) | [`node_7091414294577051465`](https://stitch.google.com/projects/6557644958635803078?node-id=node_7091414294577051465) | [`node_8713937336618215972`](https://stitch.google.com/projects/6557644958635803078?node-id=node_8713937336618215972) |
 
 三类页面的设计分工：
 
@@ -288,7 +292,7 @@ macOS 上默认以 `Cmd` 映射 `Ctrl`（`M1` 实施后三端实测微调）。�
 
 ### 7.2 主题包 TOML Schema（`schema_version = 1`）
 
-- 必需字段：`schema_version`、`id`、`family`（`material | win31 | win98 | winxp | win10 | classic_mac`）、`mode`（`light | dark`）、`ui_font`、`code_font`、`table_font`、`ansi_0`–`ansi_15`、`[colors]` 语义色、`[metadata]`（`contrast_reference`、`min_normal_contrast`）。
+- 必需字段：`schema_version`、`id`、`family`（`material | macos_modern | inspinia | win31 | win98 | winxp | win10 | classic_mac`）、`mode`（`light | dark`）、`ui_font`、`code_font`、`table_font`、`ansi_0`–`ansi_15`、`[colors]` 语义色、`[metadata]`（`contrast_reference`、`min_normal_contrast`）。
 - 禁止字段：任何窗口宽高、面板尺寸、内边距、圆角以外的布局偏移量、字号或行高。
 - `[colors]` 必须完整包含 13 个语义色：`background`（主内容底色，如深色示例 `#111318`）、`surface`（侧栏/顶栏/状态栏面板色，如 `#171A21`）、`surface_variant`（控件与高亮表面，如 `#1D212B`）、`foreground`（主文字 `#E6E8EE`）、`foreground_muted`（次级文字 `#9AA3B2`）、`border`（1px 分割线 `#2B313E`）、`accent`（强调蓝 `#8AB4F8`）、`on_accent`、`danger`、`warning`、`success`、`selection`、`cursor`。
 - 对比度基线：普通文本 >= `4.5:1`，大文本与关键控件边界/焦点框 >= `3.0:1`，复古皮肤同样适用。
@@ -358,9 +362,9 @@ min_normal_contrast = 4.5
 
 稳定错误码集合：`INVALID_ARGUMENT`、`UNSUPPORTED_COMMAND`、`NOT_READY`、`THEME_NOT_FOUND`、`THEME_INVALID`、`FONT_UNAVAILABLE`、`CANCELLED`、`INTERNAL`。严禁在错误消息中回显私钥、口令、Token 或完整敏感主机串。
 
-### 7.5 五套皮肤色调与零位移绘制规范
+### 7.5 七套皮肤色调与零位移绘制规范
 
-五套皮肤均使用同一套 `LayoutMetrics` 坐标与组件树，仅替换颜色令牌与 `ChromePainter` 盒内绘制：
+七套皮肤均使用同一套 `LayoutMetrics` 坐标与组件树，仅替换颜色令牌与 `ChromePainter` 盒内绘制：
 
 | 皮肤 | 核心色调与表面层次 | 边框与圆角绘制 | 终端背景约定 |
 | :--- | :--- | :--- | :--- |
@@ -369,6 +373,8 @@ min_normal_contrast = 4.5
 | **Windows Classic** | 系统灰 `#C0C0C0`，数据/画布 `#FFFFFF`，激活藏青 `#000080` + 白字 | **严格 `0dp` 直角**；盒内绘制 3D 凸起/凹陷双线（`#FFFFFF`/`#808080`/`#000000`） | 白底 `#FFFFFF` + 高对比经典深色语义 ANSI |
 | **Inspinia 经典** | 导航轨 `#23303D`，侧栏 `#2F4050`，顶栏/状态栏 `#FFFFFF`，工作区 `#F3F3F4`，强调 `#1AB394` | `1dp` 淡边框 `#E7EAEC`（侧栏 `#3B4D5E`），`4dp` 小圆角，激活左条 `2dp` `#1AB394` | 白底 `#FFFFFF` + 高对比调和 ANSI（禁留黑底） |
 | **Classic Mac（早期 Platinum）** | Platinum 银灰 `#DDDDDD`/`#E5E5E5`，数据/画布 `#FFFFFF`，钴蓝强调 `#2B4EA2`，选区 `#B5D5FF` | `1dp` 炭黑轮廓 `#111111` + 盒内白高光/深灰阴影 + 顶栏/窗格条水平 pinstripe 横纹；`3dp` 微圆角 | 白底 `#FFFFFF` + 高对比经典深色语义 ANSI（禁留黑底） |
+| **macOS 原生浅色** | 导航轨 `#ECECF1`，侧栏 `#F2F2F7`，顶栏/状态栏 `#F8F8FA`，工作区 `#FFFFFF`，强调 `#007AFF`，选区 `#DCEBFF` | `1dp` 发丝细边 `#DFDFE4`，macOS 柔和 `6dp` 圆角与分段控件微浮质感（严禁自绘交通灯按钮） | 白底 `#FFFFFF` + 高对比 Apple 浅色语义 ANSI（禁留黑底） |
+| **macOS 原生深色** | 导航轨 `#202023`，侧栏 `#252528`，顶栏/状态栏 `#26262A`，工作区 `#1C1C1E`，强调 `#0A84FF`，选区 `rgba(10,132,255,0.22)` | `1dp` 发丝细边 `#38383D`，macOS 柔和 `6dp` 圆角与深色分段控件微浮质感（严禁自绘交通灯按钮） | 深炭灰底 `#1C1C1E` + 高对比 Apple 深色语义 ANSI |
 
 > **合规边界**：Inspinia 经典风格仅提取颜色层次与高对比语义色作为 LatteFly 原生 `assets/themes/*.toml` 与 `ChromePainter` 皮肤实现参考；**严禁**将外部商业 HTML/CSS/JS 模板原文件、Mega Menu 或 Web 账号菜单引入仓库。
 
