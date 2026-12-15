@@ -1,649 +1,481 @@
-# LatteFly 桌面工作台设计契约
+# LatteFly 桌面工作台设计契约（v2）
 
-> **状态：草案，待 Stitch Pin 后定稿。**
+> **状态：草案 v2，待维护者在 Google Stitch 完成双母版 Pin 后定稿。**
 >
-> Stitch 项目：`LatteFly`（Project ID `6557644958635803078`）；母版屏幕 ID `node_15213839214771512758`（1440 × 900）；生成会话 ID `1888279204185666945`。2026-12-15 已按维护者要求修订为左侧连续栏、标签与内容左缘平齐及深色配色。生成结果与过程文件仅存于本地 `staging/M1/32-workbench-design/`。
+> - **Stitch 项目**：`LatteFly`（Project ID `6557644958635803078`，会话 ID `1888279204185666945`）
+> - **主母版（高密度工作态）**：`LatteFly 运维工作台 · 高密度工作态`（Screen ID `node_10054462412070205933`，`1440 × 900`）— <https://stitch.google.com/projects/6557644958635803078?node-id=node_10054462412070205933>
+> - **辅母版（M1 启动壳）**：`LatteFly 运维工作台 · M1 启动壳`（Screen ID `node_16529493060652031603`，`1440 × 900`）— <https://stitch.google.com/projects/6557644958635803078?node-id=node_16529493060652031603>
+> - **已弃用旧稿**：`node_15213839214771512758`（旧版双层顶栏 + Web 账号菜单草稿，不再作为后续实现依据）
+> - **本地过程归档**：`staging/M1/32-workbench-design/v2-screens/`（不入库）
 >
-> 本文尚未完成 Google Stitch Pin，不是已定稿的设计证据，也不代表 `#32` 已完成验收。本文冻结下一阶段实施使用的建议值，供界面骨架、主题底座与 Rust↔Flutter 接口预研共同遵循；Pin 后必须按文末清单复核，并记录差异与批准结论。
->
-> 适用阶段：M1 主工作台母版、主题底座与 Win98 皮肤探针。业务页面只继承本文的区域、度量、字体、加载与交互约束；具体业务操作在对应里程碑的 Stitch Pin 后写入 `docs/design/features/<domain>.md`。
+> 本文尚未完成 Google Stitch Pin，不是已定稿的设计证据，也不代表 `#32` 已完成验收。本文按「IDE 级五区专业桌面工作台 + 系统原生标题栏 + 双母版对照」冻结下一阶段实施建议基线，供 `#26`、`#25` 及后续业务域共同遵循；维护者 Pin 后须按第 13 节清单复核并签字定稿。
 
-## 1. 契约边界与依据
+---
 
-本文遵循以下已接受决策，不新增业务范围，不改变 Crate 依赖方向。
+## 1. 契约边界、重构结论与骨架差异
 
-- `docs/roadmap.md`：Rust Core + 极薄 Flutter UI Shell；安全第一、性能第二、美工第三。
-- `docs/adr/adr-6-theme-layout-decoupling-and-ui-structure.md`：`LayoutMetrics` 不可变，皮肤只改绘制；UI/代码/表格三类字体独立；终端跟随主主题；设计、令牌数据、绘制代码三层分离。
-- `docs/governance/issue-and-milestone-spec.md`：Pin 后冻结命令、事件、数据结构、错误码与 l10n Key；Stitch 导出必须映射统一令牌和 `.arb`。
-- `docs/design/README.md`：过程图放 `staging/`，定稿规范放本文档及 `themes/`、`features/`。
+### 1.1 遵循的上位事实来源
 
-### 1.1 本草案冻结的建议值
+本文严格服从以下已采纳文档，不越界新增产品功能，不修改 `ltf-*` 五层单向依赖红线：
 
-| 项目 | 冻结建议值 | 实施说明 |
+- `docs/roadmap.md`：安全第一 > 性能第二 > 美工第三；Rust Core + 极薄 Flutter UI Shell；支撑 `M1–M36` 全业务域演进（资产/凭据/隧道、远程 SSH/终端/串口/GUI、双面板 VFS、多分类数据库与 GIS、模型图、笔记大文本、零知识同步、强门禁 AI）。
+- `docs/adr/adr-1-ffi-zero-copy-and-crate-layers.md`：FRB v2 控制面 + 零拷贝 Handle 视口切片；私钥不经 Dart 堆；L3 域间零横向耦合。
+- `docs/adr/adr-6-theme-layout-decoupling-and-ui-structure.md`：不可变 `LayoutMetrics` + `LtfThemeExtension` + `ChromePainter` 换肤不换布局；UI / 代码 / 表格三类字体独立；终端「主题调和色板 + 严格纯色模式」；设计文档 / TOML 数据 / Flutter 绘制三层分离。
+- `docs/governance/issue-and-milestone-spec.md`：四拍协同第二拍，Pin 后冻结交互、布局度量、Rust↔Flutter 控制面契约与 `.arb` Key 清单。
+
+### 1.2 v2 冻结建议基线总表
+
+| 项目 | v2 冻结建议值 | 说明 |
 | :--- | :--- | :--- |
-| 最小窗口 | 1024 × 640 | 建议按 Flutter 客户区逻辑像素解释，不含操作系统标题栏；Pin 后复核此口径 |
-| 参考窗口 | 1440 × 900 | 用于母版、Golden 与 Stitch 对照 |
-| toolbar | 48 | 窗口顶部固定单行 |
-| tab | 40 | 工作区标签栏固定单行 |
-| asset sidebar | 展开 280，折叠 48 | 资产目录主侧栏 |
-| detail panel | 320 | 默认收起；不占主内容宽度 |
-| status bar | 28 | 窗口底部固定单行 |
-| 栅格 | 8dp | 1dp 仅用于绘制细线、1dp 调整和文字内部度量，不用于新增布局间距阶梯 |
-| 控件高度 | 32 / 40 | 紧凑型 32，主操作型 40 |
-| 侧栏行高 | 32 | 目录、列表和导航项 |
-| 页面/面板 padding | 16 | 不再使用 24 |
-| 区块间距 | 8 / 16 | 不再使用 12 |
-| 固定单行文本 | `StrutStyle` | 强制固定行高与基线占位 |
-| 字体 | UI / code / table 三类独立 | 按用户偏好 > 主题 > 系统回退解析 |
-| 皮肤 | 只改绘制，不改外接盒 | 控件位置、尺寸、热区和滚动条占位不随主题变化 |
+| 窗口标题栏 | 系统原生标题栏 | 不自绘窗口控制按钮，消除三端与 Linux WM 兼容风险并省出应用垂直空间 |
+| 最小客户区 | `1024 × 640` | Flutter 客户区逻辑像素（不含 OS 标题栏） |
+| 参考母版尺寸 | `1440 × 900` | 双母版、`LayoutMetrics` 与 Golden 回归统一基准 |
+| 功能导航轨（Activity Rail） | 宽 `48` | 最左固定垂直导航轨，顶部 6 个一等业务域 + 底部 2 个全局入口 |
+| 上下文侧栏（Context Sidebar） | 展开 `264`，折叠 `0` | 折叠态彻底收起，不与 48dp 导航轨重叠留边；顶部 40dp 标题行与右侧顶栏齐平 |
+| 单行工作区顶栏（Top Bar） | 高 `40` | 从侧栏右缘向右铺满；整合多标签页 + 命令搜索 + 分屏 + Vault 锁态 + 抽屉开关 |
+| 窗格标题条（Pane Header） | 高 `28` | 分屏或独立业务窗格内部极简信息条（连接/数据库/配色/执行操作） |
+| 右侧按需抽屉（Detail / AI Drawer） | 宽 `320` | 默认收起；窄窗强制覆盖，宽窗满足主区 `>= 560` 时可内联 |
+| 底部状态栏（Status Bar） | 高 `24` | 贯穿整个窗口底部，承载 Vault 锁态、隧道主备延迟、当前对象、任务与主题/语言状态 |
+| 基础栅格 | `8dp`（微密控件支持 `4dp` 步进） | 仅 1dp 用于分割线与内缩边框；外接盒尺寸严格固定 |
+| 行高阶梯 | 树/表格/窗格条 `28`，紧凑控件 `28`/`32`，主操作 `36` | 满足高密度桌面运维信息效率，禁止松散 Web 卡片留白 |
+| 内边距与间距 | 面板内边距 `16`，紧凑间距 `8`，默认间距 `16` | 替代旧骨架 `24` / `12` |
+| 视觉气质 | 专业克制 Google Material 3 工程风 | 默认深色主母版（低亮度中性灰阶 + 1px 清晰边界 + 4–6dp 小圆角），同步约束浅色与复古皮肤 |
 
-这些数值是实施基线，不是 Pin 完成声明。任何修改都必须回到 Design Issue 评审，不能由某个皮肤私自定义覆盖。
+### 1.3 当前代码骨架与 v2 契约的迁移差异
 
-### 1.2 当前骨架与本文的差异
+当前 `ui/lib/theme/layout_metrics.dart` 与 `ui/lib/theme/ltf_theme_extension.dart` 仅包含 `#24` 初期骨架字段：
 
-当前 `ui/lib/theme/layout_metrics.dart` 仅含 `toolbarHeight = 48`、`pagePadding = 24`、`sectionSpacing = 12`、`cardBorderWidth = 1` 的骨架默认值。除 toolbar 外，边距与间距不符合本文；tab、侧栏、详情面板、状态栏等字段也尚未建立。
+- `LayoutMetrics` 当前仅有 `toolbarHeight = 48.0`、`pagePadding = 24.0`、`sectionSpacing = 12.0`、`cardBorderWidth = 1.0`。在 `#26` 实施时**必须**将 `pagePadding` 迁移至 `16.0`、将 `sectionSpacing` 拆分为 `sectionGapCompact = 8.0` 与 `sectionGapDefault = 16.0`、将顶栏高度收敛为 `topBarHeight = 40.0`，并补齐第 3.2 节全部字段。
+- `LtfThemeExtension` 当前 `surfaceBorderRadius = 8.0`，`#26` 实施时需按 Material 工程风收敛为 `surfaceBorderRadius = 6.0`、`controlBorderRadius = 4.0`（Win98/Win3.1 等复古皮肤取 `0.0`，且均不改变外接盒矩形尺寸）。
+- 本文档仅冻结设计契约，不在此阶段直接修改 `ui/` 下的 Dart 源码。
 
-后续实施必须把 24/12 迁移到 16/8/16，并补齐完整字段。不得把当前骨架默认值解释为已冻结终值，也不得为了迁就旧默认值修改本文建议值。本次只建立文档契约，不修改上述 Dart 文件。
+---
 
-## 2. 信息架构与区域
+## 2. 信息架构、五区骨架与双母版分工
 
-### 2.1 单一工作台壳
+### 2.1 五区 IDE 级专业桌面骨架
 
-窗口采用固定的五区结构。业务模块在工作区内切换，不为每个模块另起一套全局导航。
+应用窗口采用固定五区结构（加上可选右侧按需抽屉），**全窗口顶部仅保留一行 `40dp` 工作区顶栏**，彻底消除 Web SaaS 风格的账号头像、双层叠栏、常驻主机大卡片头与右上角悬浮伪命令面板：
 
 ```text
-┌──────────────────────────── toolbar 48 ────────────────────────────┐
-│ 应用入口 / 工作区切换 / 搜索与命令入口 / 外观与语言             │
-├──────────────────────────── tab 40 ────────────────────────────────┤
-│ 工作区标签：可关闭、可横向滚动，不改变栏高                         │
-├──────────────┬───────────────────────────────┬───────────────────┤
-│ asset        │ 主工作区                      │ detail             │
-│ sidebar      │ 业务页面 / 表格 / 终端 / 画布 │ 320，默认收起      │
-│ 280 / 48     │ 唯一弹性区域                  │ 窄窗改为覆盖层     │
-├──────────────┴───────────────────────────────┴───────────────────┤
-│ status 28：连接状态 / 当前对象 / 后台任务 / 提示                   │
-└─────────────────────────────────────────────────────────────────┘
+╔══════════════════════════════ OS 原生标题栏（系统托管） ══════════════════════════════╗
+║ 48dp │ 264dp（可折叠为 0）          │ 弹性工作区（与顶栏左缘齐平）       │ [320dp]  ║
+║ 功   ├─────────────────────────────┼───────────────────────────────────┼──────────╢
+║ 能   │ 40dp 侧栏标题 + 新建/折叠    │ 40dp 单行顶栏：                   │ 按需展开 ║
+║ 导   ├─────────────────────────────┤ [标签1][标签2][+] | [Ctrl+K][分屏] │ 右侧抽屉 ║
+║ 航   │ 32dp 过滤搜索框              │   [Vault 锁态徽标][抽屉开关]       │（默认收起║
+║ 轨   ├─────────────────────────────┼───────────────────────────────────┤ ，窄窗改 ║
+║      │ 28dp 紧凑上下文树 / 列表     │ 主工作区（单窗格 / 左右 / 上下分屏）│ 为覆盖层 ║
+║ 6+2  │ （资产 / 凭据 / 隧道 / DB 等）│ 内部可含 28dp 极简窗格条           │ ，承载详 ║
+║ 槽位 │                             │                                   │ 情与 AI）║
+║      ├─────────────────────────────┤                                   │          ║
+║      │ 24dp 安全底栏（禁止 ~/.ssh） │                                   │          ║
+╟──────┴─────────────────────────────┴───────────────────────────────────┴──────────╢
+║ 24dp 贯穿状态栏：[Vault 硬件绑定状态 | 隧道主备延迟 | 当前对象]  [任务 | 调和 | 主题 | 语言] ║
+╚═══════════════════════════════════════════════════════════════════════════════════╝
 ```
 
-### 2.2 区域表
+### 2.2 区域职责与约束表
 
-| 区域 | 职责 | 固定与弹性尺寸 | 默认状态 | 不允许的行为 |
+| 区域 | 职责边界 | 固定/弹性尺寸 | 默认状态 | 严禁行为 |
 | :--- | :--- | :--- | :--- | :--- |
-| toolbar | 应用标识、工作区入口、全局搜索/命令入口、外观与语言入口 | 高 48 | 始终可见 | 不换成两行；不因主题增加阴影占位 |
-| tab bar | 已打开工作项标签、关闭、更多项入口 | 高 40 | 至少一个母版工作项 | 不因标题变长增加栏高；不挤占状态栏 |
-| asset sidebar | 资产目录、收藏、目录操作入口 | 宽 280 / 48 | 参考窗口展开 | 不用内容最小宽度反向撑开侧栏 |
-| workspace | 当前业务页面或占位页 | 宽、高自适应 | 填满剩余空间 | 不把整表或整份日志一次性交给 Dart 堆 |
-| detail panel | 当前对象属性、上下文操作 | 宽 320 | 收起 | 不在最小窗口强制与侧栏同时内联 |
-| status bar | 连接、任务、对象数量、简短状态 | 高 28 | 始终可见 | 不用多行错误描述；详细错误进日志/对话框 |
-| command palette | 跨工作区搜索命令并执行 | 覆盖层，宽 560，最大不超过视口减 32 | 关闭 | 不抢占当前工作项焦点；不显示明文凭据 |
-| menu / dialog | 上下文操作、确认与设置 | 菜单行高 32；对话框宽度按内容设上限 | 按需打开 | 不通过弹窗改写 `LayoutMetrics` |
+| **功能导航轨 (Activity Rail)** | 在资产、凭据、隧道、文件、数据库、笔记及审计/设置间切换上下文侧栏 | 宽 `48`（40×40 热区） | 选中「资产」 | 禁止动态改变宽度；禁止挤入二级文本标签 |
+| **上下文侧栏 (Context Sidebar)** | 随导航轨切换展示当前域树/列表与快速过滤 | 展开 `264`，折叠 `0` | `>=1152` 展开；`<1152` 折叠 | 禁止内容长名称反向撑宽侧栏；禁止跨水平滚动 |
+| **单行工作区顶栏 (Workspace Top Bar)** | 会话标签管理、命令面板入口、分屏控制、Vault 锁态徽标、抽屉开关 | 高 `40` | 始终可见 | 禁止换行变双行；禁止放 Web 账号头像或菜单；禁止主题阴影撑高 |
+| **主工作区 (Main Workspace)** | 承载多标签、分屏窗格（SSH 终端 / SQL 与表格 / VFS 双面板 / ER 图 / 笔记 / M1 启动壳） | 宽高唯一弹性 | 填满剩余区域 | 禁止把整表/整日志一次性序列化入 Dart 堆；禁止常驻遮挡主区的浮层 |
+| **右侧抽屉 (Detail / AI Drawer)** | 展示当前选中资产安全元数据、审计摘要及未来 `M31–M32` 强门禁 AI 运维面板 | 宽 `320` | **默认收起** | 禁止在 `1024–1151` 宽度强制内联挤压主区；禁止展示明文凭据 |
+| **底部状态栏 (Status Bar)** | 展示 Vault 状态、活跃隧道与延迟、当前焦点对象、后台任务、终端配色、主题与语言 | 高 `24` | 始终可见 | 禁止折行；禁止输出多行错误堆栈（详细诊断进日志/弹窗） |
+| **模态命令面板 (Command Palette)** | `Ctrl+K` 触发的全工作区居中模态命令与快速跳转面板 | 宽 `560`（最大 `视口 - 32`） | 关闭 | 禁止以常驻卡片形式占屏；禁止缓存明文口令/私钥 |
 
-### 2.3 母版视觉方向
+### 2.3 功能导航轨 8 槽位契约
 
-2026-12-15 修订后的 Stitch 母版采用深色系作为首要视觉参考，同时保留 Material 浅色主题的契约与回归要求：
+为完整承接 `docs/roadmap.md` 全部领域并在 `M1` 保持清晰预期，导航轨固定为「顶部 6 业务域 + 底部 2 全局项」：
 
-- 顶部 Logo 区与左侧资产面板同宽、同背景、同右边界，形成连续左侧栏；两者之间不留缝隙、圆角缺口或独立悬浮卡片。
-- 多标签栏从主内容区左边缘开始，即左侧面板右边界；不延伸到 Logo 区或左侧面板上方。
-- 使用低亮度中性深灰背景、分层表面、细边框和克制的蓝色强调色。禁止纯黑大片背景、渐变与夸张阴影。
-- 深色调整只改变视觉令牌，不改变第 3 节的任何尺寸、行高与热区。浅色、深色与复古皮肤必须通过同一套零位移测试。
+| 槽位 | 名称 | 对应 `ltf-*` 域与里程碑 | `M1` 启动壳表现 |
+| :--- | :--- | :--- | :--- |
+| 上 1 | **资产** | `ltf-asset`（`M3`） | 默认选中；侧栏展示「暂无已导入资产」+ `严禁读取 ~/.ssh` 提示 |
+| 上 2 | **凭据** | `ltf-vault` / `ltf-keyring`（`M2`） | 可点击切换侧栏占位提示「独立凭据中心将在 M2 交付」 |
+| 上 3 | **隧道** | `ltf-tunnel`（`M5`） | 可点击切换侧栏占位提示「多跳隧道与节点主备将在 M5 交付」 |
+| 上 4 | **文件** | `ltf-vfs-*`（`M6` / `M24–M25`） | 可点击切换侧栏占位提示「双面板 VFS 将在 M6 起交付」 |
+| 上 5 | **数据库** | `ltf-db-*` / `ltf-graph-*`（`M7–M23`） | 可点击切换侧栏占位提示「纯 Rust 数据库与模型图将在 M7 起交付」 |
+| 上 6 | **笔记** | `ltf-notes` / `ltf-text-engine`（`M26–M27`） | 可点击切换侧栏占位提示「块笔记与大文本引擎将在 M26 起交付」 |
+| 下 1 | **审计与同步** | `ltf-audit` / `ltf-sync-*`（`M3` / `M28`） | 展示脱敏审计与零知识同步能力占位入口 |
+| 下 2 | **设置** | `ltf-theme-spec` / `ui/`（`M1`） | **M1 真实可用**：打开外观、主题、三类字体、严格纯色模式与语言设置 |
 
-### 2.4 导航与状态
+- **交互规则**：点击当前已激活的顶部业务图标，切换上下文侧栏的展开/折叠（等价于 `Ctrl+B`）；点击未激活图标，若侧栏处于折叠态则自动展开并切换到该域上下文。
 
-- 一级入口以工作区标签和命令面板为骨架，资产侧栏只负责资产上下文，不承载全部业务导航。
-- M1 只实现工作台壳与可导航占位能力。终端、数据库、文件、笔记等入口是否可见由对应里程碑的 Pin 决定，不把占位页当成业务已交付。
-- 当前选中项、展开路径、侧栏状态、详情状态和活动标签必须可区分；不能只靠颜色表达。
-- 状态栏按“关键状态 > 当前对象 > 任务摘要 > 次要提示”优先级截断，保证连接状态优先可见。
+### 2.4 双母版设计对照与定位
 
-## 3. 尺寸与度量
+本次重构在 Stitch 中建立两张共享同一五区外框的 `1440 × 900` 深色母版，各司其职：
 
-### 3.1 单位与盒模型
+1. **主母版 · 高密度工作态（`node_10054462412070205933`）**：
+   - 验证真实多模块并发场景下的信息密度、分割线层次与三类字体协同：左侧 `264dp` 生产环境资产树（含继承标 `继` 与在线状态点）+ 顶栏 3 个会话标签 + 主区 50/50 左右分屏（左：SSH 终端展示调和 ANSI 绿/黄/红/蓝运维输出；右：PostgreSQL SQL 编辑器 + 28dp 行高结果集表格 + `1,248,500 行 · 视口零拷贝` 底条）。
+   - 用途：作为 `M1` 冻结 `LayoutMetrics` 与后续 `M3–M23` 终端/数据库/表格视图的密度基准。
+2. **辅母版 · M1 启动壳（`node_16529493060652031603`）**：
+   - 100% 复用主母版的五区外框、尺寸与色阶；左侧呈现真实空状态（`暂无已导入资产` + `独立凭据库 · 严禁读取 ~/.ssh` + 禁用按钮 `新建资产（M3 开放）`）；顶栏仅 1 个标签 `欢迎 · 工作台` 与 `Vault 未初始化（M2 交付）` 徽标；主区居中呈现克制的 M1 启动视图，包含安全基线摘要条、4 项壳级快捷操作与「M1 主题与三类字体实时预览 + Win98 皮肤探针切换」面板。
+   - 用途：1:1 指导 `#26` 的 M1 可运行桌面壳编码与验收，杜绝提前伪造未交付的 SSH/DB 业务能力。
 
-- 所有度量使用 Flutter 逻辑像素；8dp 栅格用于布局，不等同于物理像素或操作系统缩放。
-- 外接盒尺寸包含边框、内边距和内容区域。皮肤画笔在给定矩形内部绘制，边框不得把盒子撑大。
-- 同一视觉规格只定义一个布局事实来源：`LayoutMetrics`。主题 TOML 不包含布局字段，皮肤不得复制尺寸常量。
-- 圆角、阴影、渐变、边框粗细和表面材质属于视觉令牌；它们只能改变内部像素，不得改变外部布局结果。
+---
 
-### 3.2 全局度量表
+## 3. 尺寸与不可变 `LayoutMetrics` 冻结表
 
-| 令牌 | 数值 | 用途 |
+### 3.1 盒模型与换肤不变量原则
+
+- 所有尺寸单位均为 Flutter 逻辑像素（dp）。
+- **边框内缩绘制**：所有 `1dp` 分割线、选中态边框、Win98 3D 凹凸双线边框、焦点环（`1–2dp`）必须绘制在组件固定外接矩形内部，严禁改变布局宽高、外边距或触发重排。
+- **单一布局事实来源**：全部布局数值仅存在于 `ui/lib/theme/layout_metrics.dart`；`assets/themes/*.toml` 与 `ChromePainter` 严禁包含任何尺寸、间距、字号或行高字段。
+
+### 3.2 `LayoutMetrics` 完整令牌数值表
+
+| 令牌名 | 数值（dp） | 适用区域与约束 |
 | :--- | :--- | :--- |
-| `window.minWidth` | 1024 | 最小客户区宽度 |
-| `window.minHeight` | 640 | 最小客户区高度 |
-| `window.referenceWidth` | 1440 | 参考母版宽度 |
-| `window.referenceHeight` | 900 | 参考母版高度 |
-| `grid.unit` | 8 | 基础栅格 |
-| `toolbar.height` | 48 | 全局工具栏 |
-| `tab.height` | 40 | 工作区标签栏 |
-| `assetSidebar.widthExpanded` | 280 | 资产侧栏展开态 |
-| `assetSidebar.widthCollapsed` | 48 | 资产侧栏折叠态 |
-| `detailPanel.width` | 320 | 详情面板及窄窗覆盖层 |
-| `statusBar.height` | 28 | 状态栏 |
-| `page.padding` | 16 | 页面与面板统一内边距 |
-| `section.gapCompact` | 8 | 紧密关联区块间距 |
-| `section.gapDefault` | 16 | 默认区块间距 |
-| `control.heightCompact` | 32 | 紧凑按钮、输入框、菜单项、侧栏行 |
-| `control.heightDefault` | 40 | 主按钮、主要输入框、标签 |
-| `sidebar.rowHeight` | 32 | 资产树和列表行 |
-| `divider.stroke` | 1 | 分割线视觉宽度；不额外增加布局厚度 |
-| `panel.borderInset` | 1 | 面板边框内缩绘制，不改变外接盒 |
-| `commandPalette.width` | 560 | 命令面板基础宽度 |
-| `commandPalette.maxWidth` | 视口宽减 32 | 覆盖层水平安全边距 |
-| `commandPalette.rowHeight` | 40 | 命令结果行 |
-| `dialog.maxWidth` | 480 | 通用对话框建议上限；特殊业务表格另按 Pin 定义 |
-| `tooltip.delay` | 500ms | 悬停提示建议延迟；不改变触发区域 |
+| `windowMinWidth` | `1024` | 最小客户区宽度 |
+| `windowMinHeight` | `640` | 最小客户区高度 |
+| `windowReferenceWidth` | `1440` | 参考母版宽度 |
+| `windowReferenceHeight` | `900` | 参考母版高度 |
+| `gridUnit` | `8` | 主栅格步进（高密度行内允许 4dp 微调） |
+| `activityRailWidth` | `48` | 最左功能导航轨固定宽度 |
+| `activityRailButtonSize` | `40` | 导航轨按钮热区 `40 × 40` |
+| `contextSidebarWidthExpanded` | `264` | 上下文侧栏展开宽度 |
+| `contextSidebarWidthCollapsed` | `0` | 上下文侧栏折叠宽度（完全收起） |
+| `sidebarHeaderHeight` | `40` | 侧栏标题行高度（与 `topBarHeight` 对齐） |
+| `sidebarSearchHeight` | `32` | 侧栏搜索输入框高度 |
+| `topBarHeight` | `40` | 单行工作区顶栏固定高度 |
+| `tabMinWidth` | `108` | 标签页最小宽度 |
+| `tabMaxWidth` | `220` | 标签页最大宽度（超出单行省略） |
+| `paneHeaderHeight` | `28` | 分屏/单窗格顶部极简信息条高度 |
+| `detailDrawerWidth` | `320` | 右侧详情/AI 抽屉宽度 |
+| `statusBarHeight` | `24` | 底部贯穿状态栏固定高度 |
+| `treeRowHeight` | `28` | 侧栏目录树、凭据、隧道等列表行高 |
+| `treeIndentStep` | `16` | 目录树每级缩进 |
+| `tableHeaderHeight` | `28` | 高密度结果集/文件表格表头高度 |
+| `tableRowHeight` | `28` | 高密度表格数据行高 |
+| `controlHeightCompact` | `28` | 窗格条按钮、标签内关闭/工具紧凑控件 |
+| `controlHeightDefault` | `32` | 搜索框、常规表单控件、菜单项 |
+| `controlHeightPrimary` | `36` | 对话框主操作按钮、表单主提交按钮 |
+| `pagePadding` | `16` | 启动壳/设置/表单页统一内边距 |
+| `sectionGapCompact` | `8` | 紧密相关控件/区块间距 |
+| `sectionGapDefault` | `16` | 默认区块间距 |
+| `dividerThickness` | `1` | 区域分割线宽度（内缩或固定占 1px 线槽，不随皮肤变粗） |
+| `panelBorderInset` | `1` | 皮肤边框内缩基准 |
+| `commandPaletteWidth` | `560` | 模态命令面板标准宽度（上限 `视口宽 - 32`） |
+| `commandPaletteRowHeight` | `36` | 命令面板结果行高（最多显示 8 行，超出内部滚动） |
+| `dialogMaxWidth` | `480` | 通用模态确认/设置对话框建议上限 |
+| `scrollbarThickness` | `8` | 滚动条视觉宽度（交互热区 `16`，不得遮挡相邻按钮） |
+| `tooltipWaitMs` | `500` | 悬停提示延迟（毫秒） |
 
-### 3.3 字体与行高度量表
+### 3.3 字号与固定行高契约
 
-字号和行高同样属于布局契约，不能由皮肤调整。具体字体族来自主题与用户偏好，字号不能随字体族切换。
+字号与行高属于 `LayoutMetrics` 布局常量，**不随主题或字体族变化**。所有固定高度的单行控件必须传入对应 `StrutStyle(fontSize: ..., height: ..., forceStrutHeight: true)` 锁死基线与行框高度：
 
-| 文本角色 | 字号 | 固定行高 | 字号令牌 | 典型使用 |
+| 文本角色 | 字号（dp） | 固定行高（dp） | 绑定字体令牌 | 典型场景 |
 | :--- | :--- | :--- | :--- | :--- |
-| UI caption | 12 | 16 | `ui.caption` | 状态栏、辅助说明、时间戳 |
-| UI body | 14 | 20 | `ui.body` | 标签、菜单、表单、正文 |
-| UI subtitle | 16 | 24 | `ui.subtitle` | 面板标题、分区标题 |
-| code | 13 | 18 | `code.body` | 终端、SQL、日志 |
-| table | 12 | 16 | `table.compact` | 密集表格默认行 |
-| table emphasized | 13 | 18 | `table.default` | 需要提高可读性的表格行 |
+| `uiCaption` | `11` | `14` | `ui_font` | 状态栏、底部安全提示、角标、微标签 |
+| `uiBodySmall` | `12` | `16` | `ui_font` | 侧栏搜索输入、树节点文本、按钮与菜单项、启动页正文 |
+| `uiLabel` | `12` | `16` | `ui_font` | 标签页标题、表单标签、操作按钮 |
+| `uiTitle` | `13` | `18` | `ui_font` | 侧栏标题、分区小标题、对话框副标题 |
+| `uiHeadline` | `16` | `22` | `ui_font` | 启动壳/设置页主标题 |
+| `codeBody` | `12` | `18` | `code_font` | SSH 终端、SQL 编辑器、代码行号与日志视图 |
+| `codeCompact` | `11` | `15` | `code_font` | 窗格路径条、快捷键 `<kbd>` 徽标、主机指纹、端口标识 |
+| `tableCell` | `12` | `16` | `table_font` | 数据库百万行结果集、文件列表大小/时间列、审计数值列 |
 
-- 所有固定高度单行文本启用强制 `StrutStyle`，使用对应字号、行高与 `forceStrutHeight`；基线由固定行框决定，不由字体偶然升降部决定。
-- 32 高控件配 16 行高，40 高控件配 20 行高；剩余空间均分，不靠内容高度撑开控件。
-- 代码区若显示行号，行号与正文共享 code 行高和基线；表格行高由 table 令牌决定，不能由单元格内容决定。
+---
 
-### 3.4 组件度量表
+## 4. 响应式断点与退化规则
 
-| 组件 | 外接尺寸 | 内部规则 |
+### 4.1 客户区宽度断点
+
+假设功能导航轨恒占 `48dp`，其余宽度分配如下：
+
+| 客户区宽度 | 导航轨 | 上下文侧栏默认态 | 右侧抽屉（320dp） | 主工作区行为与最小保障 |
+| :--- | :--- | :--- | :--- | :--- |
+| `< 1024` | `48` | 不可用 | 不可用 | 窗口层限制最小 `1024 × 640`；异常缩小时居中提示 `minimumWindowMessage`，不压缩固定栏 |
+| `1024 – 1151` | `48` | **初始折叠 (`0`)** | **强制覆盖层** | 侧栏折叠时主区宽 `976–1103`；若用户手动展开侧栏（`264`），主区仍保留 `712–839`；抽屉始终从右覆盖主区 |
+| `1152 – 1279` | `48` | **初始展开 (`264`)** | **强制覆盖层** | 展开侧栏后主区宽 `840–967`；若抽屉内联会低于 `560` 阈值，故强制覆盖主区 |
+| `1280 – 1439` | `48` | **初始展开 (`264`)** | **条件内联** | 展开侧栏 + 内联抽屉后，主区宽 `648–807`（满足 `>= 560`）；若开启左右分屏导致单窗格过窄，可自动或手动切换覆盖层 |
+| `>= 1440` | `48` | **初始展开 (`264`)** | **默认收起，支持内联** | `1440` 参考态展开侧栏后主区宽 `1128`；展开 320 抽屉后主区仍余 `808` |
+
+- **状态保留原则**：仅首次进入会话按上表决定默认折叠态；一旦用户手动折叠/展开侧栏或切换皮肤/语言，当前会话保留其显式状态。
+
+### 4.2 高度与溢出退化
+
+- 在最小高度 `640dp` 下，顶部顶栏（`40`）+ 底部状态栏（`24`）仅占 `64dp`，**主工作区净高高达 `576dp`**（比旧方案多出 `52dp` 有效工作高度）。
+- 多标签超出顶栏可用宽度时，标签容器内部横向滚动（保留右侧命令搜索/Vault/抽屉功能区固定不缩水），禁止标签折行或撑高 `40dp` 顶栏。
+- 左右分屏（`Split`）默认 50/50；当单窗格可用宽 `< 360dp` 时自动退化为上下分屏或单窗格聚焦，不挤压终端最小列数。
+
+### 4.3 英文长文本与中英混排退化
+
+- 中文为主界面，英文作为第二展示语言（普遍长 30%–50%）。切换语言时**任何面板宽度与控件高度均不得变化**。
+- 固定高度控件与树行/标签页统一 `maxLines: 1` + `TextOverflow.ellipsis`，完整名称通过 Tooltip 或右侧详情抽屉查看。
+- `Vault 已解锁` / `Vault 未初始化` 等顶栏徽标在极窄宽度下优先压缩内部间距或保留图标 + 短词，不挤压命令入口与抽屉按钮。
+
+---
+
+## 5. 键鼠交互、快捷键与命令面板
+
+### 5.1 全局快捷键契约
+
+macOS 上默认以 `Cmd` 映射 `Ctrl`（`M1` 实施后三端实测微调）。活动终端或编辑器优先消费其专属控制键（如 `Ctrl+C`、`Ctrl+D`、`Ctrl+R`），窗口级工作台快捷键保留如下：
+
+| 快捷键 | 命令 ID | 动作 |
 | :--- | :--- | :--- |
-| toolbar 按钮 | 32 × 32 热区，40 × 40 可用于主要入口 | 图标不改变热区；tooltip 不参与布局 |
-| tab | 最小宽 96，高 40 | 标题单行省略；关闭按钮使用 32 热区 |
-| 侧栏标题 | 高 32 | 与侧栏行对齐 |
-| 资产树行 | 高 32 | 缩进每级 16；展开箭头热区至少 32 |
-| 面板标题栏 | 高 40 | 标题单行，操作按钮 32 |
-| 详情字段行 | 最小高 32，按内容以 8 的倍数增高 | 标签与值分区；长值换行或滚动，不撑宽面板 |
-| 表格表头 | 高 32 | 单行；排序图标不改变列宽分配结果 |
-| 表格数据行 | 默认 32 | 单元格单行省略，全文由详情或复制获得 |
-| 文本输入框 | 高 32 / 40 | 边框内缩；错误提示在框外固定区域显示 |
-| 主按钮 | 高 40 | 最小水平内边距 16；宽度由内容决定但受父容器约束 |
-| 对话框按钮 | 高 40 | 操作区与内容区间距 16 |
-| 滚动条 | 建议视觉宽 8，热区 16 | 热区不得覆盖相邻可点击控件；具体平台适配待 Pin 复核 |
-| 分割线 | 视觉 1 | 使用固定位置，不用阴影模拟额外占位 |
+| `Ctrl+K` / `Ctrl+Shift+P` | `workbench.commandPalette.open` | 打开模态命令面板，自动聚焦并全选当前查询 |
+| `Ctrl+B` | `workbench.sidebar.toggle` | 折叠或展开左侧上下文侧栏（`264 <-> 0`） |
+| `Ctrl+1` .. `Ctrl+6` | `workbench.rail.switchDomain` | 切换导航轨前 6 个业务域（资产/凭据/隧道/文件/数据库/笔记） |
+| `Ctrl+,` | `appearance.settings.open` | 打开外观、字体与语言设置 |
+| `Ctrl+Shift+D` | `workbench.detailDrawer.toggle` | 展开或收起右侧详情/AI 抽屉 |
+| `Ctrl+\` | `workbench.split.toggle` | 开启/关闭或切换主工作区分屏 |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | `workbench.tab.next` / `workbench.tab.previous` | 切换上一个/下一个工作区标签 |
+| `Ctrl+W` | `workbench.tab.close` | 关闭当前激活标签（有未保存状态先弹确认） |
+| `Esc` | 上下文关闭 | 关闭模态命令面板、右键菜单或覆盖式抽屉并归还焦点 |
 
-## 4. 响应式与最小宽度退化
+### 5.2 模态命令面板交互规则
 
-### 4.1 宽度规则
+1. `Ctrl+K` 居中弹出模态命令面板（宽 `560`，距顶部约 `72dp`，不作为常驻侧块占用工作区）。
+2. 打开/关闭必须完整保留当前终端光标、选区、SQL 草稿与滚动条位置。
+3. 键盘 `↑` / `↓` 循环移动高亮，鼠标悬停仅更新 hover 态而不覆盖键盘选区；`Enter` 执行；`Esc` 关闭并精确恢复原焦点组件。
+4. 高风险命令（L1/L2）在预览区明确标注风险提示并经二次确认，不在搜索阶段自动执行；最近使用记录仅保存 `command_id` 与时间戳，严禁记录主机密码、私钥或敏感参数。
 
-| 客户区宽度 | 资产侧栏 | 详情面板 | 主工作区与退化动作 |
-| :--- | :--- | :--- | :--- |
-| < 1024 | 不允许进入正常工作台 | 不允许进入正常工作台 | 阻止启动并提示最小尺寸；若由用户拖小，钳制到 1024 × 640 后重排，不压缩固定栏高度 |
-| 1024–1151 | 初始折叠 48；用户可展开 280 | 强制覆盖层，不内联 | 详情从右侧覆盖主区，宽 320；打开时保留主区布局，关闭恢复原焦点 |
-| 1152–1279 | 初始展开 280；可手动折叠 | 覆盖层 | 侧栏手动展开不改变栏高和主区最小宽度 |
-| 1280–1439 | 展开 280；可手动折叠 | 默认收起；用户打开时先尝试内联，主区不足则覆盖层 | 内联条件为展开侧栏 + 320 详情后主区不少于 560 |
-| ≥ 1440 | 展开 280；可手动折叠 | 默认收起；打开时可内联 | 参考态：详情打开后主区仍约 840 |
+---
 
-“初始”只影响新会话或首次布局。用户显式折叠/展开状态可在当前会话保留，但任何状态都必须满足最小窗口约束。主题切换、语言切换和详情开关均不得重置该状态。
+## 6. 三类字体、截断与终端网格度量
 
-### 4.2 高度与内容退化
+### 6.1 三类字体令牌职责与优先级
 
-- 640 高度下固定区域共占 48 + 40 + 28 = 116，剩余工作区为 524。主区不得要求固定最小高度把状态栏顶出窗口。
-- 主区高度不足时优先滚动其内容，不缩减 toolbar、tab、status 三类固定栏。
-- 标签过多时标签栏内部横向滚动，不增加高度，不换行。
-- 状态栏只保留一个高优先级状态与计数；其他状态进入可展开的任务面板。任务面板的具体交互在对应业务 Pin 中定义。
-- 侧栏内容只垂直滚动；树缩进不能引起水平滚动，长名称省略并显示 tooltip。
-- 详情面板在小高度下分为固定标题和可滚动内容区，底部操作区不遮挡内容。
-
-### 4.3 文本与语言退化
-
-- 界面从英文切到中文、从中文切到英文时，区域宽度与控件高度完全不变。
-- 英文长标签优先省略，不把英文硬拆成多行；重要操作必须有可访问的完整名称。
-- 最小窗口不允许通过缩小字号、改行高或缩减侧栏折叠宽度来“解决”溢出。
-- 业务自定义内容可以声明最小宽度；当主区低于该宽度时，改为内部横向滚动或覆盖式详情，不能反向压缩全局固定区。
-
-## 5. 键鼠、焦点与命令面板
-
-### 5.1 默认快捷键
-
-下表是工作台壳建议绑定。终端、编辑器等拥有自身按键语义的活动区域优先消费本地按键；命令面板、窗口级关闭与设置入口除外。macOS 以 `Cmd` 对应 `Ctrl`，最终映射需在三端 Pin 复核。
-
-| 快捷键 | 命令 ID | 行为 |
+| 字体令牌 | 适用控件与数据 | 硬性要求 |
 | :--- | :--- | :--- |
-| `Ctrl+K` | `workbench.commandPalette.open` | 打开命令面板，输入框聚焦并选中已有查询 |
-| `Ctrl+B` | `workbench.assets.toggle` | 展开或折叠资产侧栏 |
-| `Ctrl+Shift+D` | `workbench.detail.toggle` | 打开或收起当前对象详情 |
-| `Ctrl+,` | `appearance.settings.open` | 打开外观设置 |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | `workbench.tab.next` / `workbench.tab.previous` | 循环切换工作项 |
-| `Ctrl+1`–`Ctrl+9` | `workbench.tab.select` | 选择对应序号标签 |
-| `Ctrl+W` | `workbench.tab.close` | 请求关闭当前标签；有未保存状态时先确认 |
-| `Esc` | 上下文动作 | 优先关闭命令面板/菜单/覆盖层；无覆盖层时取消当前局部选择 |
+| `ui_font` | 导航、侧栏、标签、按钮、状态栏、设置、启动页 | 中英混排基线协调，高 DPI 清晰 |
+| `code_font` | SSH 终端、SQL 编辑器、行号、大文本引擎、主机指纹、快捷键徽标 | 严格等宽；清晰区分 `0/O`、`1/l/I` |
+| `table_font` | 数据库查询结果表格、VFS 文件大小与时间戳列、审计计数 | 支持等宽数字（`tabular-nums`），高速滚动不左右抖动 |
 
-快捷键不能绕过未保存确认、权限或安全审批。快捷键提示使用 l10n 文本，平台符号在 UI 适配层转换，不写死在业务文案中。
+- **解析优先级**：`用户显式字体覆盖` > `当前主题默认字体栈` > `平台系统回退链（Fallback Chain）`。切换主题不得清空用户的显式字体覆盖。
 
-### 5.2 命令面板
+### 6.2 终端等宽单元格网格
 
-1. 打开时保留当前工作区和选择，不清空终端输入、表格选择或草稿。
-2. 面板由查询输入、命令结果列表、空结果和错误状态组成。结果行高 40，单行省略；最多显示 8 行，列表内部滚动。
-3. 查询按命令标题、关键词、分类匹配；标题与分类均来自 `.arb`，匹配前做 Unicode 规范化与大小写折叠。
-4. `↑` / `↓` 循环移动高亮项，`Enter` 执行，`Esc` 关闭并还原焦点。鼠标悬停只改变视觉高亮，不抢占键盘高亮。
-5. 执行前显示命令说明和必要参数；高风险命令必须显示风险与确认，不在搜索阶段执行。
-6. 执行中禁用重复提交但允许取消；成功显示简短状态，失败显示稳定错误码和本地化说明。
-7. 最近使用只能存命令 ID 与时间，不存查询中的资产名、地址、口令或终端输出。
-8. 面板关闭后键盘焦点回到触发按钮或原活动区域。结果为空时显示 l10n 文案，并保留输入框焦点。
+- Rust `ltf-term-vt`（L3）维护虚拟终端网格状态机并输出差异单元格与色板索引；Flutter 仅按可见行/列增量绘制。
+- ASCII 字符占 1 格，CJK 全角占 2 格；组合字符附着前格。回退字形若超出单元格外接框，在单元格内部裁剪或缩放绘制，严禁撑歪列对齐或引发整行抖动。
 
-### 5.3 鼠标与焦点
+---
 
-- 所有图标按钮必须有 tooltip 与语义化可访问名称；不能只靠图标表达功能。
-- 菜单项高亮、选中、禁用和危险操作必须有文字或图形标记，不能只靠颜色。
-- 焦点指示器在控件外接盒内绘制，厚度建议 1–2dp，不改变热区、布局或滚动位置。
-- tooltip 用于展示被截断的完整单行文本；交互控件不依赖 tooltip 才能被发现。
-- 右键菜单遵循系统位置约束，贴边时翻转；菜单打开后键盘方向键、`Enter`、`Esc` 可用。
-- 双击、拖动选择与点击冲突由业务区域声明；工作台壳不拦截业务区未声明的指针事件。
+## 7. 主题 TOML 契约与 Rust↔Flutter 控制面
 
-## 6. 三类字体、截断与终端度量
+> 本节冻结跨端主题数据结构与接口方向；`assets/themes/*.toml` 实体文件与 `ltf-theme-spec` 解析逻辑在 `#26` 落地。
 
-### 6.1 字体职责与解析
+### 7.1 三层物理边界
 
-| 字体令牌 | 用途 | 必需能力 | 禁止用途 |
-| :--- | :--- | :--- | :--- |
-| `ui_font` | 菜单、标签、导航、表单、弹窗、状态栏 | 简体中文与英文均衡，CJK 回退可用 | 不作为代码或数字表格字体 |
-| `code_font` | SSH 终端、SQL、日志、配置代码 | 严格等宽 ASCII；易区分 `0/O`、`1/l/I`；稳定基线 | 不用比例字体模拟代码对齐 |
-| `table_font` | 查询结果、文件列表数值列、审计统计 | 等宽数字（Tabular Figures）；列值不滚动抖动 | 不用 UI 字体替代表格数字对齐 |
-
-字体解析顺序固定为：
-
-1. 用户显式偏好：逐类覆盖，不要求一次设置三类。
-2. 当前激活主题的三类默认字体栈。
-3. 平台系统回退链：覆盖中文、英文、代码与表格所需字形。
-
-切换主题不得清除用户显式字体偏好。“跟随主题”必须是可恢复的显式状态，不能把用户选择和主题默认值混存。
-
-### 6.2 截断与折行规则
-
-| 场景 | 规则 | 完整内容入口 |
+| 层级 | 仓库位置 | 职责 |
 | :--- | :--- | :--- |
-| toolbar、tab、侧栏行、菜单、状态栏 | `maxLines: 1` + `TextOverflow.ellipsis` + 固定 `StrutStyle` | tooltip；对象详情 |
-| 表格单元格 | 单行省略，列宽由列定义与可用宽度决定 | 详情、复制、需要时的查看器 |
-| 路径、主机名、长标识 | 尾部省略优先，保留末尾关键信息时可使用中间省略，但组件必须统一 | tooltip 与复制 |
-| 详情说明、配置文本 | 固定行高倍数折行，外层定界滚动 | 滚动或专用编辑器 |
-| 终端与代码 | 不允许省略号改变语义；按网格绘制，越界字形在单元格内裁剪或缩放 | 横向滚动、选择复制、搜索 |
+| 设计规范层 | `docs/design/` | 架构、度量、配色对比度与交互契约（过程草图放 `staging/`） |
+| 令牌数据层 | `assets/themes/*.toml` + `crates/app/ltf-theme-spec/`（L4） | TOML 解析校验、对比度检验、向 `ltf-runtime`/`ltf-ffi` 暴露快照，并向 L3（`ltf-term-vt`/`ltf-graph-layout`）通过抽象色板索引注入颜色（**L3 严禁依赖 L4**） |
+| UI 渲染层 | `ui/lib/theme/`、`ui/lib/design_system/`、`ui/l10n/` | 映射到 `ThemeData` / `LtfThemeExtension` / `ChromePainter` 与 `.arb` 文案，业务页面零硬编码 |
 
-禁止仅用字符数截断。必须先按实际文本绘制宽度计算，并考虑中英混排、组合字符和字体回退。省略号本身也必须落在固定行框内。
+### 7.2 主题包 TOML Schema（`schema_version = 1`）
 
-### 6.3 终端网格
+- 必需字段：`schema_version`、`id`、`family`（`material | win31 | win98 | winxp | win10 | classic_mac`）、`mode`（`light | dark`）、`ui_font`、`code_font`、`table_font`、`ansi_0`–`ansi_15`、`[colors]` 语义色、`[metadata]`（`contrast_reference`、`min_normal_contrast`）。
+- 禁止字段：任何窗口宽高、面板尺寸、内边距、圆角以外的布局偏移量、字号或行高。
+- `[colors]` 必须完整包含 13 个语义色：`background`（主内容底色，如深色示例 `#111318`）、`surface`（侧栏/顶栏/状态栏面板色，如 `#171A21`）、`surface_variant`（控件与高亮表面，如 `#1D212B`）、`foreground`（主文字 `#E6E8EE`）、`foreground_muted`（次级文字 `#9AA3B2`）、`border`（1px 分割线 `#2B313E`）、`accent`（强调蓝 `#8AB4F8`）、`on_accent`、`danger`、`warning`、`success`、`selection`、`cursor`。
+- 对比度基线：普通文本 >= `4.5:1`，大文本与关键控件边界/焦点框 >= `3.0:1`，复古皮肤同样适用。
 
-- Rust `ltf-term-vt` 维护单元格索引，Flutter 按可见单元格增量绘制；不把整段 ANSI 文本反复交给 Dart 排版。
-- ASCII 占 1 格，CJK 全角占 2 格。组合字符附着在前一单元格，不新增列。
-- 以 `code_font` 的 ASCII 前进宽度为单格宽；CJK 回退字形按 2 格宽约束绘制，不改变列坐标。
-- 字形越界时裁剪或缩放到单元格框内，不能推动后续字符。
-- 字体加载未完成时先显示测量占位，完成后再绘制；不得先按比例字体布局再切换，造成可见跳动。
-
-## 7. 主题 TOML 与 Rust↔Flutter 加载契约
-
-> 本节为接口草案。字段、错误码与版本策略需在 Pin 时与 Rust/Flutter 实施方共同复核；当前仓库尚无主题 TOML 实现，不得把示例视为已加载成功的主题包。
-
-### 7.1 职责与目录
-
-| 层 | 位置 | 职责 |
-| :--- | :--- | :--- |
-| 设计文档 | `docs/design/` | 信息架构、交互、度量、视觉约束 |
-| 令牌事实来源 | `assets/themes/*.toml` | 三类字体默认栈、色板、ANSI 16 色、对比度元数据 |
-| 契约解析与校验 | `crates/app/ltf-theme-spec/` | L4 解析 TOML、版本校验、生成不可变快照、注入索引色板 |
-| 编排与桥接 | `ltf-runtime` / `ltf-ffi` | 读取用户偏好、选择主题、向 Flutter 暴露控制面快照 |
-| UI 绘制 | `ui/lib/theme/`、`ui/lib/design_system/` | 映射 `ThemeData` / `LtfThemeExtension`，由 `ChromePainter` 绘制皮肤 |
-
-`ltf-term-vt` 与 `ltf-graph-layout` 只接收 L4 注入的抽象色板索引或 `ports` 值对象，严禁依赖 `ltf-theme-spec`。终端高频路径传单元格与色板索引，不传高频 JSON 或逐格颜色字符串。
-
-### 7.2 TOML 字段草案
-
-| 字段 | 类型 | 必需 | 规则 |
-| :--- | :--- | :--- | :--- |
-| `schema_version` | 整数 | 是 | 首版为 1；未知主版本拒绝加载 |
-| `id` | 稳定字符串 | 是 | 全仓唯一，用于偏好持久化和测试快照 |
-| `family` | 枚举字符串 | 是 | `material`、`win31`、`win98`、`winxp`、`win10`、`classic_mac` |
-| `mode` | 枚举字符串 | 是 | `light` 或 `dark` |
-| `ui_font` | 字符串数组 | 是 | 按顺序回退，不能为空 |
-| `code_font` | 字符串数组 | 是 | 等宽候选链，不能为空 |
-| `table_font` | 字符串数组 | 是 | 等宽数字候选链，不能为空 |
-| `colors.*` | `#RRGGBB` | 是 | 见下方语义色清单 |
-| `ansi_0`–`ansi_15` | `#RRGGBB` | 是 | 与终端背景构成可读映射 |
-| `metadata.contrast_reference` | 字符串 | 是 | 记录对比度计算或审核依据；不伪造“已审核”结论 |
-| `metadata.min_normal_contrast` | 数值 | 是 | 普通文本门槛建议 4.5 |
-
-主题包禁止出现窗口尺寸、面板宽度、间距、行高、控件高度、字号或热区字段。字体族可以变化，字号与行高仍由 `LayoutMetrics` 决定。
-
-### 7.3 TOML 结构示例
-
-以下仅演示结构。色值为可解析的示例，不是已选定的 Material 或复古主题色板；实施时必须用真实主题数据替换并完成对比度验证。
+### 7.3 TOML 结构示例（v2 深色中性灰阶参考结构，待 `#26` 实测对比度定稿）
 
 ```toml
 schema_version = 1
-id = "example-material-dark"
+id = "example-material-dark-v2"
 family = "material"
 mode = "dark"
 
 ui_font = ["system-ui", "Noto Sans CJK SC", "Microsoft YaHei UI"]
-code_font = ["monospace", "Noto Sans Mono CJK SC"]
-table_font = ["monospace", "Noto Sans Mono CJK SC"]
+code_font = ["JetBrains Mono", "Cascadia Mono", "Noto Sans Mono CJK SC", "monospace"]
+table_font = ["JetBrains Mono", "Noto Sans Mono CJK SC", "monospace"]
 
+# 终端调和 ANSI 16 色示例（注意：深色下 ansi_0 已提升亮度以保障可见对比度）
 ansi_0 = "#7D8794"
-ansi_1 = "#F28B82"
-ansi_2 = "#81C995"
-ansi_3 = "#FDD663"
+ansi_1 = "#E06C75"
+ansi_2 = "#7FD89A"
+ansi_3 = "#E5C07B"
 ansi_4 = "#8AB4F8"
 ansi_5 = "#C58AF9"
-ansi_6 = "#78D9EC"
-ansi_7 = "#D5DBE5"
-ansi_8 = "#9AA4B2"
+ansi_6 = "#67D4E8"
+ansi_7 = "#D8DEE9"
+ansi_8 = "#9AA3B2"
 ansi_9 = "#F28B82"
-ansi_10 = "#81C995"
-ansi_11 = "#FDD663"
-ansi_12 = "#8AB4F8"
-ansi_13 = "#C58AF9"
-ansi_14 = "#78D9EC"
+ansi_10 = "#9BE4B0"
+ansi_11 = "#F4D08F"
+ansi_12 = "#A8C7FA"
+ansi_13 = "#D7AEFB"
+ansi_14 = "#8CE0F0"
 ansi_15 = "#FFFFFF"
 
 [colors]
-background = "#12151C"
-surface = "#1A1F29"
-surface_variant = "#232A36"
-foreground = "#E5E9F0"
-foreground_muted = "#AAB4C3"
-border = "#4A5568"
+background = "#111318"
+surface = "#171A21"
+surface_variant = "#1D212B"
+foreground = "#E6E8EE"
+foreground_muted = "#9AA3B2"
+border = "#2B313E"
 accent = "#8AB4F8"
-on_accent = "#10141B"
-danger = "#F2B8B5"
-warning = "#E7C48A"
-success = "#A8D5BA"
-selection = "#28456B"
-cursor = "#E5E9F0"
+on_accent = "#0F141D"
+danger = "#E06C75"
+warning = "#E5C07B"
+success = "#7FD89A"
+selection = "#243B59"
+cursor = "#8AB4F8"
 
 [metadata]
-contrast_reference = "example-only; replace with verified evidence"
+contrast_reference = "example-only; verify contrast ratios in #26"
 min_normal_contrast = 4.5
 ```
 
-### 7.4 语义色清单
+### 7.4 Rust↔Flutter 控制面接口契约
 
-每个主题必须提供 `background`、`surface`、`surface_variant`、`foreground`、`foreground_muted`、`border`、`accent`、`on_accent`、`danger`、`warning`、`success`、`selection`、`cursor`。皮肤可在这些语义色上做绘制变化，但不得自行发明业务页面色值。
-
-建议验收门槛：普通文本与所在背景至少 4.5:1，大文本至少 3:1，关键控件边界和焦点指示至少 3:1。复古皮肤也必须满足；不能用“复古风格”豁免可读性。具体门槛与测量工具需 Pin 后确认。
-
-### 7.5 解析、偏好与加载顺序
-
-1. 启动时枚举并校验主题包目录，拒绝 schema 主版本不兼容、缺字段、非法色值或字体栈为空的包。
-2. 校验三类字体、语义色与 ANSI 映射。字体缺失时按系统回退解析，并记录实际回退链。
-3. 读取用户偏好：主题 ID、每类字体显式选择、严格纯色模式、界面语言。偏好不含主题色值的第二份副本。
-4. 按“用户显式字体 > 当前主题字体 > 系统回退”生成解析后的字体令牌。
-5. L4 生成带 `schema_version`、`theme_id`、字体栈、语义色、ANSI 索引和纯色模式状态的不可变快照。
-6. 通过 `ltf-runtime` / `ltf-ffi` 控制面一次发送快照；Flutter 构建 `ThemeData`、`LtfThemeExtension` 与 `ChromePainter`。
-7. Flutter 回执包含实际解析到的字体族和失败回退项。Rust 不直接读取 Dart 字体度量。
-8. 切换主题时保留当前滚动位置、选区、输入、标签顺序、侧栏与详情状态。加载失败保持当前主题，并显示本地化错误。
-
-主题切换属于低频控制面操作，可以接受完整快照。终端输出、表格切片等高频数据不得附带主题快照。
-
-### 7.6 Rust↔Flutter 接口草案
-
-| 方向 | 名称 | 载荷草案 | 结果/约束 |
+| 方向 | 名称 | 载荷 | 说明 |
 | :--- | :--- | :--- | :--- |
-| Flutter → Rust | `ThemeCommand::SetTheme` | `request_id`、`theme_id` | 校验并广播 `ThemeChanged`；失败保留旧主题 |
-| Flutter → Rust | `ThemeCommand::SetFontOverride` | `request_id`、`font_role`、`family` 或 `follow_theme` | 只改指定字体类 |
-| Flutter → Rust | `ThemeCommand::SetMonochrome` | `request_id`、`enabled` | 持久化偏好并更新终端模式 |
-| Flutter → Rust | `LocaleCommand::SetLocale` | `request_id`、`locale` | 只支持 `zh` / `en`；界面文案仍由 Flutter `.arb` 生成 |
-| Flutter → Rust | `ShellCommand::Execute` | `request_id`、`command_id`、类型化参数 | M1 可返回 `NOT_READY` 或 Mock 结果，不得伪装业务成功 |
-| Rust → Flutter | `ThemeChanged` | 完整主题快照、回退信息 | Flutter 原子替换主题，不触发工作区重建 |
-| Rust → Flutter | `PreferenceChanged` | 变更的偏好字段、版本号 | 用于跨窗口同步，不携带秘密 |
-| Rust → Flutter | `CommandFinished` | `request_id`、`success`、稳定错误码、非敏感摘要 | 文案由 Flutter 根据错误码和 l10n Key 生成 |
-| Rust → Flutter | `PaletteIndices` | ANSI 0–15 的逻辑索引、主主题语义索引 | L3 渲染器不接收 L4 类型，不产生反向依赖 |
+| Flutter → Rust | `ThemeCommand::SetTheme` | `request_id`、`theme_id` | 校验并广播 `ThemeChanged`；失败保持旧主题 |
+| Flutter → Rust | `ThemeCommand::SetFontOverride` | `request_id`、`font_role`、`family \| follow_theme` | 按 `ui` / `code` / `table` 独立覆盖 |
+| Flutter → Rust | `ThemeCommand::SetMonochrome` | `request_id`、`enabled` | 切换终端严格纯色模式并持久化偏好 |
+| Flutter → Rust | `LocaleCommand::SetLocale` | `request_id`、`locale`（`zh` / `en`） | 更新语言偏好，界面词条由 Flutter `.arb` 渲染 |
+| Flutter → Rust | `ShellCommand::Execute` | `request_id`、`command_id`、类型化参数 | M1 对未交付域命令返回 `NOT_READY`，不伪造成功 |
+| Rust → Flutter | `ThemeChanged` | 不可变主题快照（色板、解析后字体、ANSI 16 色、纯色状态） | Flutter 原子更新，不销毁工作区状态与滚动位置 |
+| Rust → Flutter | `CommandFinished` | `request_id`、`success`、稳定错误码、非敏感摘要 | 文案由 Flutter 按错误码映射 `.arb` 展示 |
+| Rust → L3 域 | `PaletteIndices` | ANSI 0–15 逻辑索引与主主题语义索引 | 避免 L3 依赖 L4 |
 
-通用错误码草案：`INVALID_ARGUMENT`、`UNSUPPORTED_COMMAND`、`NOT_READY`、`THEME_NOT_FOUND`、`THEME_INVALID`、`FONT_UNAVAILABLE`、`CANCELLED`、`INTERNAL`。错误正文不得回显口令、私钥、Token 或完整敏感资产地址。
+稳定错误码集合：`INVALID_ARGUMENT`、`UNSUPPORTED_COMMAND`、`NOT_READY`、`THEME_NOT_FOUND`、`THEME_INVALID`、`FONT_UNAVAILABLE`、`CANCELLED`、`INTERNAL`。严禁在错误消息中回显私钥、口令、Token 或完整敏感主机串。
 
-Pin 时必须确认：快照字段命名、参数联合类型、错误码集合、窗口数量下的偏好广播，以及 Rust Mock 与真实 Core 的切换边界。
+---
 
-## 8. 中英 l10n Key 清单
+## 8. 中英多语言 `.arb` Key 清单
 
-中文为主界面，英文为第二展示语言。所有可见文案必须来自 `.arb`；命令 ID、错误码、枚举值和字体族名不翻译。现有 `appTitle`、`shellHeadline`、`shellSubtitle`、`switchLanguageTooltip`、`localeZhLabel`、`localeEnLabel` 保留并继续使用。
+保留 `#24` 已落地的 6 个词条 Key（`appTitle`、`shellHeadline`、`shellSubtitle`、`switchLanguageTooltip`、`localeZhLabel`、`localeEnLabel`）且不改名；按 v2 架构移除旧 Web 用户菜单词条，补齐导航轨、Vault 锁态、分屏、M1 启动壳与三类字体预览词条：
 
-### 8.1 工作台与导航
+### 8.1 导航轨、工作台骨架与状态栏
 
 | Key | 简体中文 | English | 使用位置 |
 | :--- | :--- | :--- | :--- |
-| `appTitle` | LatteFly 运维工作台 | LatteFly Ops Workbench | 窗口标题 |
-| `shellHeadline` | LatteFly 桌面工作台骨架已就绪 | LatteFly Thin Desktop Shell Ready | M1 母版标题 |
-| `shellSubtitle` | 安全第一 · 性能第二 · 美工第三 | Security First · Performance Second · Craft Third | M1 母版说明 |
-| `workspace` | 工作区 | Workspace | 工作区入口 |
-| `workspaceSwitcherTooltip` | 切换工作区 | Switch workspace | toolbar |
-| `assetsTitle` | 资产 | Assets | 侧栏标题 |
-| `assetsExpandTooltip` | 展开资产侧栏 | Expand asset sidebar | 折叠态按钮 |
-| `assetsCollapseTooltip` | 折叠资产侧栏 | Collapse asset sidebar | 展开态按钮 |
-| `assetSearchPlaceholder` | 搜索资产 | Search assets | 侧栏搜索 |
-| `assetEmpty` | 暂无资产 | No assets | 侧栏空状态 |
-| `favorites` | 收藏 | Favorites | 侧栏分组 |
-| `recentItems` | 最近使用 | Recent | 侧栏分组 |
-| `detailTitle` | 详情 | Details | 详情标题 |
-| `detailCloseTooltip` | 关闭详情 | Close details | 详情关闭 |
-| `detailEmpty` | 选择一个对象以查看详情 | Select an item to view details | 详情空状态 |
-| `closeTabTooltip` | 关闭标签 | Close tab | 标签关闭 |
-| `moreTabsTooltip` | 更多工作项 | More workspaces | 标签溢出 |
-| `workbenchReady` | 工作台就绪 | Workbench ready | 状态栏 |
-| `statusConnected` | 已连接 | Connected | 连接状态 |
-| `statusDisconnected` | 未连接 | Disconnected | 连接状态 |
-| `statusConnecting` | 连接中 | Connecting | 连接状态 |
-| `statusBusy` | 处理中 | Working | 后台状态 |
-| `statusItemCount` | {count} 项 | {count} items | 对象计数，使用 ICU 复数 |
-| `statusTaskCount` | {count} 个后台任务 | {count} background tasks | 任务计数，使用 ICU 复数 |
+| `appTitle` | LatteFly 运维工作台 | LatteFly Ops Workbench | 原生窗口标题 |
+| `shellHeadline` | LatteFly 桌面工作台骨架已就绪 | LatteFly Thin Desktop Shell Ready | M1 启动壳标题 |
+| `shellSubtitle` | 安全第一 · 性能第二 · 美工第三 | Security First · Performance Second · Craft Third | M1 启动壳副标题 |
+| `railAssets` | 资产 | Assets | 导航轨槽位 1 |
+| `railCredentials` | 凭据 | Credentials | 导航轨槽位 2 |
+| `railTunnels` | 隧道 | Tunnels | 导航轨槽位 3 |
+| `railFiles` | 文件 | Files | 导航轨槽位 4 |
+| `railDatabases` | 数据库 | Databases | 导航轨槽位 5 |
+| `railNotes` | 笔记 | Notes | 导航轨槽位 6 |
+| `railAuditSync` | 审计与同步 | Audit & Sync | 导航轨底部 1 |
+| `railSettings` | 设置 | Settings | 导航轨底部 2 |
+| `sidebarAssetsTitle` | 资产目录 | Asset Directory | 上下文侧栏标题 |
+| `sidebarSearchPlaceholder` | 过滤资产、凭据或隧道... | Filter assets, credentials, or tunnels... | 侧栏搜索框 |
+| `sidebarCollapseTooltip` | 折叠侧栏 | Collapse sidebar | 侧栏折叠按钮 |
+| `sidebarExpandTooltip` | 展开侧栏 | Expand sidebar | 侧栏展开入口 |
+| `sidebarEmptyAssets` | 暂无已导入资产 | No imported assets | M1 启动壳侧栏 |
+| `sidebarSecurityNotice` | 独立凭据库 · 禁止读取 ~/.ssh | Isolated vault · Never reads ~/.ssh | 侧栏底部安全条 |
+| `newAssetDeferred` | 新建资产（M3 开放） | New asset (opens in M3) | M1 禁用按钮 |
+| `welcomeTabTitle` | 欢迎 · 工作台 | Welcome · Workbench | M1 默认标签 |
+| `newTabTooltip` | 新建标签 | New tab | 顶栏 `+` 按钮 |
+| `closeTabTooltip` | 关闭标签 | Close tab | 标签关闭按钮 |
+| `toggleSplitTooltip` | 分屏切换 | Toggle split panes | 顶栏分屏按钮 |
+| `toggleDetailDrawerTooltip` | 展开或收起右侧抽屉 | Toggle detail drawer | 顶栏抽屉按钮 |
+| `detailDrawerTitle` | 详情与上下文 | Details & Context | 右侧抽屉标题 |
+| `detailDrawerEmpty` | 选择一个对象以查看详情 | Select an item to view details | 抽屉空态 |
+| `vaultStatusUnlocked` | Vault 已解锁 | Vault Unlocked | 顶栏安全徽标（M2+） |
+| `vaultStatusLocked` | Vault 已锁定 | Vault Locked | 顶栏安全徽标（M2+） |
+| `vaultStatusUninitialized` | Vault 未初始化（M2 交付） | Vault Uninitialized (M2) | M1 顶栏安全徽标 |
+| `statusVaultBound` | Vault 已解锁 · 硬件绑定 | Vault unlocked · Hardware-bound | 状态栏（M2+） |
+| `statusM1Shell` | M1 基础骨架 · Vault 待初始化（M2） | M1 Shell · Vault pending (M2) | M1 状态栏 |
+| `statusActiveSessions` | {count} 活动会话 | {count} active sessions | 状态栏（ICU 复数） |
+| `statusBackgroundTasks` | {count} 后台任务 | {count} background tasks | 状态栏（ICU 复数） |
 
-### 8.2 命令面板与设置
+### 8.2 M1 启动壳、命令面板、外观与语言
 
 | Key | 简体中文 | English | 使用位置 |
 | :--- | :--- | :--- | :--- |
-| `commandPaletteTitle` | 命令面板 | Command palette | 面板标题 |
-| `commandSearchPlaceholder` | 搜索命令或设置 | Search commands or settings | 查询输入 |
-| `commandGroupWorkbench` | 工作台 | Workbench | 命令分类 |
-| `commandGroupAppearance` | 外观 | Appearance | 命令分类 |
-| `commandGroupLanguage` | 语言 | Language | 命令分类 |
+| `m1ContractStrip` | 零知识加密 Vault（M2）· 严禁读取 ~/.ssh · Pure Rust Core + Flutter Shell | Zero-knowledge Vault (M2) · Never reads ~/.ssh · Pure Rust Core + Flutter Shell | M1 安全摘要条 |
+| `quickActionsTitle` | 快捷操作 | Quick Actions | M1 左区块 |
+| `themeAndFontPreviewTitle` | M1 主题与三类字体实时预览 | M1 Theme & Three-Font Live Preview | M1 右区块 |
+| `fontRoleUi` | 界面字体 (ui_font) | UI Font (ui_font) | 字体预览与设置 |
+| `fontRoleCode` | 代码字体 (code_font) | Code Font (code_font) | 字体预览与设置 |
+| `fontRoleTable` | 表格字体 (table_font) | Table Font (table_font) | 字体预览与设置 |
+| `skinProbeWin98` | Win98 皮肤探针 | Win98 Skin Probe | M1 皮肤切换器 |
+| `commandPaletteOpen` | 命令面板 | Command Palette | 顶栏按钮与标题 |
+| `commandSearchPlaceholder` | 搜索命令、资产或切换外观... | Search commands, assets, or appearance... | 命令面板输入 |
 | `commandNoResults` | 没有匹配的命令 | No matching commands | 空结果 |
-| `commandRunning` | 正在执行命令 | Running command | 执行状态 |
-| `commandSucceeded` | 命令已完成 | Command completed | 成功状态 |
-| `commandFailed` | 命令执行失败 | Command failed | 失败状态 |
-| `commandCancel` | 取消 | Cancel | 取消按钮 |
-| `appearanceSettingsTitle` | 外观设置 | Appearance settings | 设置标题 |
-| `themeLabel` | 主题 | Theme | 设置字段 |
-| `themeLight` | 浅色 | Light | 主题名称 |
-| `themeDark` | 深色 | Dark | 主题名称 |
-| `themeFollowSystem` | 跟随系统 | Follow system | 主题选择 |
-| `fontUiLabel` | 界面字体 | UI font | 字体设置 |
-| `fontCodeLabel` | 代码字体 | Code font | 字体设置 |
-| `fontTableLabel` | 表格字体 | Table font | 字体设置 |
-| `fontFollowTheme` | 跟随主题 | Follow theme | 字体覆盖状态 |
-| `fontSystemDefault` | 系统默认 | System default | 字体回退名称 |
-| `terminalColorModeLabel` | 终端配色 | Terminal colors | 设置分组 |
-| `terminalHarmonized` | 主题调和色板 | Harmonized theme palette | 默认模式 |
-| `terminalMonochrome` | 严格纯色模式 | Strict monochrome | 纯色模式 |
-| `languageLabel` | 界面语言 | Interface language | 设置字段 |
-| `languageChinese` | 简体中文 | Simplified Chinese | 语言名称 |
-| `languageEnglish` | 英语 | English | 语言名称 |
-| `switchLanguageTooltip` | 切换界面语言（中文 / English） | Switch UI language (中文 / English) | 语言按钮 |
+| `appearanceSettingsTitle` | 外观设置 | Appearance Settings | 设置页标题 |
+| `themeLight` | Material 浅色 | Material Light | 主题名 |
+| `themeDark` | Material 深色 | Material Dark | 主题名 |
+| `terminalHarmonized` | 调和色板 | Harmonized Palette | 终端配色模式 |
+| `terminalMonochrome` | 严格纯色模式 | Strict Monochrome | 终端配色模式 |
+| `switchLanguageTooltip` | 切换界面语言（中文 / English） | Switch UI language (中文 / English) | 语言切换 |
 | `localeZhLabel` | 当前语言：简体中文 | Current language: Simplified Chinese | 语言状态 |
 | `localeEnLabel` | 当前语言：English | Current language: English | 语言状态 |
 
-### 8.3 通用操作、确认与错误
+### 8.3 通用操作与错误码文案
 
-| Key | 简体中文 | English | 使用位置 |
+| Key | 简体中文 | English | 对应错误码 / 场景 |
 | :--- | :--- | :--- | :--- |
-| `actionOk` | 确定 | OK | 对话框 |
-| `actionCancel` | 取消 | Cancel | 对话框 |
-| `actionClose` | 关闭 | Close | 关闭按钮 |
-| `actionApply` | 应用 | Apply | 设置 |
-| `actionReset` | 恢复默认 | Reset | 设置 |
-| `actionRetry` | 重试 | Retry | 错误恢复 |
-| `actionCopy` | 复制 | Copy | 上下文操作 |
-| `actionExpand` | 展开 | Expand | 树节点 |
-| `actionCollapse` | 收起 | Collapse | 树节点 |
-| `confirmDiscardTitle` | 有未保存的更改 | You have unsaved changes | 确认标题 |
-| `confirmDiscardMessage` | 关闭后将丢失未保存的更改。是否继续？ | Closing will discard unsaved changes. Continue? | 确认正文 |
-| `minimumWindowTitle` | 窗口尺寸过小 | Window too small | 最小尺寸提示 |
-| `minimumWindowMessage` | 工作台最小尺寸为 1024 × 640。 | The workbench requires a minimum size of 1024 × 640. | 最小尺寸提示 |
-| `genericLoading` | 加载中 | Loading | 局部等待 |
-| `genericNotAvailable` | 暂不可用 | Not available | 能力缺失 |
+| `actionOk` / `actionCancel` / `actionClose` | 确定 / 取消 / 关闭 | OK / Cancel / Close | 通用对话框 |
+| `minimumWindowTitle` | 窗口尺寸过小 | Window Too Small | `< 1024 × 640` 提示 |
+| `minimumWindowMessage` | 工作台最小客户区尺寸为 1024 × 640。 | Workbench requires a minimum client size of 1024 × 640. | `< 1024 × 640` 提示 |
 | `errorInvalidArgument` | 参数无效。 | Invalid argument. | `INVALID_ARGUMENT` |
 | `errorUnsupportedCommand` | 当前版本不支持此命令。 | This command is not supported in this version. | `UNSUPPORTED_COMMAND` |
-| `errorNotReady` | 对应功能尚未就绪。 | This feature is not ready yet. | `NOT_READY` |
+| `errorNotReady` | 对应功能将在后续里程碑开放。 | This feature will open in a later milestone. | `NOT_READY` |
 | `errorThemeNotFound` | 找不到指定主题。 | The selected theme was not found. | `THEME_NOT_FOUND` |
-| `errorThemeInvalid` | 主题文件无效，已保留当前主题。 | The theme is invalid. The current theme was kept. | `THEME_INVALID` |
-| `errorFontUnavailable` | 找不到指定字体，已使用回退字体。 | The selected font is unavailable. A fallback font is being used. | `FONT_UNAVAILABLE` |
-| `errorCancelled` | 操作已取消。 | The operation was cancelled. | `CANCELLED` |
+| `errorThemeInvalid` | 主题文件无效，已保留当前主题。 | The theme file is invalid; the previous theme was kept. | `THEME_INVALID` |
+| `errorFontUnavailable` | 找不到指定字体，已使用回退字体。 | The selected font is unavailable; a fallback font is used. | `FONT_UNAVAILABLE` |
+| `errorCancelled` | 操作已取消。 | Operation cancelled. | `CANCELLED` |
 | `errorInternal` | 发生内部错误，请重试。 | An internal error occurred. Please try again. | `INTERNAL` |
-| `errorDetailsLabel` | 错误代码：{code} | Error code: {code} | 非敏感诊断信息 |
 
-规则：
+---
 
-- `.arb` 使用稳定的 lowerCamelCase Key；已存在 Key 不改名。动态值使用 ICU 占位符，不在 Dart 中拼接句子。
-- 普通文本、长文本、按钮、tooltip 分别使用不同 Key，即使当前译文相同，也不得互相替代。
-- Rust 只返回稳定错误码；Flutter 负责本地化，禁止展示 Rust 的原始英文错误字符串作为最终界面文案。
-- 词条新增时中英必须同步。英文明显变长时仍按第 4 节退化，不改尺寸。
+## 9. 终端 ANSI 16 色调和与严格纯色模式
 
-## 9. ANSI 16 色与严格纯色模式
+- **背景与基础色绑定**：终端背景、前景、光标与选区色强制使用主主题 `[colors]`（禁止与主工作区形成色块割裂）。
+- **调和色板（默认）**：`ansi_0`–`ansi_15` 按主题明暗分别调和并校验对比度（深色主题需避免 `ansi_0` 过暗贴近 `#111318` 背景），在保持语义辨识（红错误、黄警告、绿成功、蓝信息/路径）的同时消除刺眼原生饱和色。
+- **严格纯色模式**：开启后忽略全部 ANSI 颜色与 256/24-bit 扩展色，仅保留主主题 `foreground` / `background` 及粗体、反显、下划线；光标与选区仍保持主题态。关闭开关后无损恢复彩色映射，不重排终端网格。
 
-### 9.1 默认主题调和色板
+---
 
-终端背景、默认前景、光标和选区强制绑定主主题。ANSI 只定义逻辑索引，具体 RGB 由当前主题的 `ansi_0`–`ansi_15` 提供。
+## 10. Win98 皮肤探针验收要求
 
-| 索引 | 逻辑角色 | 主要用途 |
+Win98 探针用于端到端验证 `ChromePainter` 能在 **v2 五区骨架** 的固定矩形内完成 3D 凹凸边框绘制，而非交付完整 Win98 主题：
+
+| 探针组件 | 固定尺寸 | 验证要点 |
 | :--- | :--- | :--- |
-| 0 | 黑/基础暗色 | 默认暗色文本或暗色背景元素 |
-| 1 | 红 | 错误、失败、删除 |
-| 2 | 绿 | 成功、就绪 |
-| 3 | 黄 | 警告、待处理 |
-| 4 | 蓝 | 信息、链接、路径提示 |
-| 5 | 品红 | 特殊标记、类型区分 |
-| 6 | 青 | 次要信息、选中提示 |
-| 7 | 白/基础亮色 | 默认亮色文本或亮色背景元素 |
-| 8 | 亮黑/次级暗色 | 注释、弱化信息 |
-| 9 | 亮红 | 强错误 |
-| 10 | 亮绿 | 强成功 |
-| 11 | 亮黄 | 强警告 |
-| 12 | 亮蓝 | 强信息 |
-| 13 | 亮品红 | 强标记 |
-| 14 | 亮青 | 上次要信息 |
-| 15 | 亮白/高亮 | 高亮文本 |
+| 导航轨槽位按钮 | `40 × 40`（位于 `48dp` 轨内） | 选中态凹陷 3D 框画在 `40 × 40` 内部，左侧指示线不撑宽 `48dp` 导航轨 |
+| 紧凑按钮 / 皮肤切换按钮 | 高 `28` / `32` | 默认凸起双线边框、按下凹陷内缩 1dp、聚焦虚线框内绘，热区尺寸不变 |
+| 工作区标签与分屏面板 | 顶栏高 `40` / 面板边框内缩 `1` | Win98 经典直角凹凸边框在 `1px` 内缩槽绘制，不触发侧栏与顶栏 `1px` 对齐偏移 |
+| 固定行单行文本 | 固定 `StrutStyle` | 中英文长标签均在固定行框内省略，切换探针不引发垂直跳动 |
 
-角色相同不代表浅色与深色主题必须交换索引。主题作者为每个 `mode` 分别选色并校验对比度。普通文本建议全部达到 4.5:1；粗体也不能成为低对比度豁免理由。前景与背景相同或无法区分视为主题校验失败。
+---
 
-### 9.2 严格纯色模式
+## 11. Golden 与 `RenderBox` 零位移验证规范
 
-- 用户可在终端或外观设置开启。开关持久化，并作为终端渲染状态同步。
-- 开启后忽略所有 ANSI 0–15 前景色和背景色，不执行 256 色或真彩色扩展。
-- 所有字符仅使用主主题 `foreground` / `background`；允许基础粗体、反显，不通过颜色、透明度混合或近似色制造额外色彩。
-- 选区与光标仍使用主主题 `selection` / `cursor`，它们是界面状态色，不属于 ANSI 输出色。
-- 下划线等非颜色属性可保留，但不能承载颜色语义。
-- 关闭后恢复当前主题的 ANSI 16 色映射，不清空终端内容，不改变行列和滚动位置。
+1. **双重断言缺一不可**：
+   - **坐标不变量测试**：在同一组件树中于 Material 深色、Material 浅色与 Win98 皮肤探针间切换，采集中枢区域（导航轨、侧栏、顶栏、分屏窗格、抽屉、状态栏）及探针按钮的全局 `RenderBox` 坐标与宽高，要求**精确相等（容差为 `0.0`）**；
+   - **Golden 像素回归**：在 `1024 × 640` 与 `1440 × 900` 两个基准下，覆盖中文、英文、中英混排、三类字体切换及调和/严格纯色终端视图，像素基线变更须经人工 Diff 审阅。
+2. **M1 验收前提**：在 `#26` 实现落地前，当前仓库仅含 `ui/test/golden/.gitkeep`，相关 Golden 测试用例随 `#26` 一并建立并在 CI 实测。
 
-### 9.3 验收样本
+---
 
-同一段测试输出必须覆盖：普通文本、ANSI 0–15、粗体、反显、清屏、光标移动、CJK 全角、组合字符和长行。分别在 Material 浅色、Material 深色、Win98 探针和严格纯色模式下截图；核对索引映射、对比度、网格位置与内容完整性。
+## 12. 阶段未决项与复核责任
 
-## 10. Win98 探针验收
-
-Win98 探针用于证明 `ChromePainter` 能在固定盒内完成复古绘制，不是交付完整 Win98 主题。探针至少包含按钮与面板，覆盖以下状态。
-
-| 探针对象 | 状态 | 验收点 |
-| :--- | :--- | :--- |
-| 按钮 32 × 32 | 默认、悬停、按下、禁用、聚焦 | 3D 凸起/凹陷双线边框完整画在盒内；按下不改变热区 |
-| 按钮 40 × 40 | 默认、按下、聚焦 | 与 32 按钮共享同一皮肤逻辑，仅外接高度不同 |
-| 面板 | 凸起、凹陷、禁用 | 边框内缩 1dp；标题栏与内容区位置不随皮肤变化 |
-| 选中状态 | 选中/未选中 | 通过边框和标记共同表达，不改变行高与列宽 |
-| 文本 | 中文、英文长文本、截断 | 固定 `StrutStyle`，省略号不越界，完整名称可访问 |
-
-验收要求：
-
-1. 同一组件树分别套用 Material 浅色、Material 深色与 Win98 探针，业务状态和输入完全一致。
-2. 三个主题下所有探针组件的全局 `RenderBox` 位置与尺寸逐一相同，偏移为 0。
-3. 按钮、面板、树行、tab 的点击热区与焦点顺序完全一致。
-4. Win98 视觉截图确认边框、高光、阴影均未溢出盒外，不使用额外 margin/padding 补偿。
-5. 在 1024 × 640 和 1440 × 900 两个尺寸重复，确认窗口重排不引入主题相关差异。
-6. 记录 Flutter、Dart、操作系统、字体和 DPR 环境。未在真实 Windows 上验证时，只能记录宿主平台截图结果，不能宣称 Windows 验收通过。
-
-## 11. Golden 与零位移验证
-
-### 11.1 两类断言
-
-| 断言 | 比较内容 | 主题切换要求 |
-| :--- | :--- | : |
-| 布局不变量 | 关键 `RenderBox` 的全局 x/y/width/height、热区、滚动位置、焦点 | 跨主题必须完全一致 |
-| Golden 像素 | 控件、面板和母版在固定环境下的截图 | 允许皮肤像素不同，但必须与对应主题基线一致 |
-
-Golden 不能替代坐标断言，坐标相同也不能证明复古绘制正确，两者都要保留。
-
-### 11.2 布局不变量方法
-
-1. 为工作台区域和组件建立稳定 Key，例如 toolbar、tab bar、asset sidebar、workspace、detail panel、status bar、探针按钮和面板。
-2. 固定窗口逻辑尺寸、DPR、locale、字体回退、文本、图标、滚动位置和业务状态。
-3. 渲染 Material 浅色并采集每个 `RenderBox` 的全局矩形、尺寸与热区；序列化为 JSON 或测试快照。
-4. 原子切换到 Material 深色与 Win98，不重建工作区状态树；每帧等待同一渲染条件后重新采集。
-5. 对 x、y、width、height 做精确相等断言，不用近似容差掩盖布局变化。比较前统一坐标变换，不直接比较不同 DPR 的物理像素。
-6. 重复切换 10 次并执行打开/关闭详情、折叠/展开侧栏、切换语言、tab 滚动，确认每次稳定后坐标都回到相同结果。
-
-### 11.3 Golden 方法
-
-- 固定测试字体和宿主环境。中文字体必须随测试可复现，不能依赖某台机器恰好安装了某字体。
-- 参考母版使用 1440 × 900；最小窗口使用 1024 × 640。至少覆盖 Material 浅色、Material 深色、Win98 探针和纯色终端。
-- 文本样本包含：中英混排、超长英文、超长中文、CJK 全角、组合字符、数字表格、代码易混字符。
-- Golden 按主题、窗口尺寸、locale、字体栈命名。只有像素变化没有坐标变化时，仍需人工确认是有意皮肤变更。
-- CI 使用 `flutter test` 执行坐标断言；像素基线使用 `flutter test --update-goldens` 在受控维护环境更新，更新后必须人工审阅 Diff。
-- 当前仓库只有 `ui/test/golden/.gitkeep`，尚未建立上述测试。以下是实施后的目标命令，不代表现在已存在或已运行：
-
-```bash
-cd ui
-flutter test test/golden/layout_invariance_test.dart
-flutter test test/golden/workbench_material_test.dart
-flutter test test/golden/win98_probe_test.dart
-flutter test test/golden/terminal_palette_test.dart
-```
-
-### 11.4 回归矩阵
-
-| 维度 | 必测组合 |
-| :--- | :--- |
-| 尺寸 | 1024 × 640、1440 × 900 |
-| 主题 | Material 浅色、Material 深色、Win98 探针 |
-| 语言 | 简体中文、English |
-| 侧栏 | 展开 280、折叠 48 |
-| 详情 | 收起、窄窗覆盖、参考窗内联 |
-| 字体 | 主题默认、用户覆盖、系统回退 |
-| 文本 | 短文本、长英文、长中文、中英混排、组合字符 |
-| 终端 | 调和 ANSI 16 色、严格纯色、粗体、反显、CJK |
-
-## 12. 未决项
-
-以下问题不能由实施方静默决定。Pin 后逐项记录结论、证据和批准人。
-
-| 编号 | 未决项 | 当前建议 | 影响 |
+| 编号 | 事项 | 当前结论 / 建议 | 待 Pin 复核动作 |
 | :--- | :--- | :--- | :--- |
-| U1 | 最小/参考窗口是否含 OS 标题栏 | 按 Flutter 客户区逻辑像素 | 三端窗口配置与响应式断点 |
-| U2 | Stitch 画布与 8dp 栅格的映射方式 | 以逻辑像素标注，导出后映射令牌 | 设计稿到代码的转换方式 |
-| U3 | 参考窗详情内联阈值 | 主区不少于 560 才内联，否则覆盖 | 1152–1439 宽度行为 |
-| U4 | M1 实际工作区入口和占位页范围 | 只做壳与命令底座，不预造业务页 | IA 与命令清单 |
-| U5 | 三类字体的具体字体族、许可与打包方式 | 主题默认栈 + 系统回退；测试字体单独固定 | 包体、跨平台 Golden |
-| U6 | Rust↔Flutter 字段名、参数联合类型与错误码 | 采用第 7.6 节草案 | FRB 契约冻结 |
-| U7 | 主题对比度门槛与自动校验实现 | 普通文本 4.5:1，关键边界 3:1 | 复古主题可读性 |
-| U8 | 严格纯色模式的偏好存储与跨窗口同步 | 存用户偏好，由 L4 广播 | 终端与设置一致性 |
-| U9 | macOS 快捷键和 Linux 窗口管理器边界行为 | `Cmd` 对应 `Ctrl`，三端实测 | 键鼠契约 |
-| U10 | 滚动条热区、焦点环和 tooltip 的平台差异 | 视觉 8 / 热区 16，平台适配不改外接盒 | 三端一致性 |
-| U11 | Golden 测试字体、容差策略和基线更新流程 | 固定字体；坐标零容差；像素人工审阅 | CI 稳定性 |
-| U12 | Win98 探针是否在真实 Windows 验收 | 目标平台必须补测，宿主结果不外推 | M1 验收证据 |
+| **U1** | 窗口尺寸与标题栏归属 | **已敲定**：采用系统原生标题栏，最小 `1024 × 640` 与参考 `1440 × 900` 均指客户区逻辑像素 | Pin 时三端复核窗口缩放下限回调 |
+| **U2** | Stitch 双母版验收口径 | `node_10054462412070205933`（工作态）+ `node_16529493060652031603`（M1 启动壳） | 维护者在 Stitch 画布完成双母版 Pin |
+| **U3** | 抽屉内联阈值 | 展开侧栏 + `320` 抽屉后主区 `>= 560` 时允许内联，否则覆盖 | Pin 时在 `1280` 宽度复核 |
+| **U4** | 三类字体默认栈与打包许可 | 主题默认栈 + 跨平台系统回退，测试固定字体用于 Golden | `#26` 选定具体可分发字体与许可 |
+| **U5** | Flutter SDK 与 `ui/pubspec.lock` 锁定 | 按 `#34` 审核约定，在 `#26` 配置完整 Flutter 环境时锁定 SDK 与 `pubspec.lock` | `#26` PR 一并验收 |
+| **U6** | Rust↔Flutter FRB 字段与错误码 | 采用第 7.4 节控制面契约草案 | `#26` 与 `ltf-theme-spec` / `ltf-ffi` 联调冻结 |
+| **U7** | 主题对比度自动校验 | `ltf-theme-spec` 校验普通文本 `4.5:1`、边界 `3.0:1` | `#26` 随 TOML 主题包实测验证 |
 
-## 13. Pin 后复核清单
+---
 
-只有以下项目均有记录后，才能把本文状态改为“已定稿”。不得仅因设计稿导出完成就标记 Pin 完成。
+## 13. Pin 后定稿复核清单
 
-- [ ] Stitch Pin 已实际完成，记录 Pin 版本、链接或不可变标识及日期。
-- [ ] 逐项核对第 1.1 节建议值，记录任何差异；未批准前不得改动。
-- [ ] 核对最小/参考窗口是否含系统标题栏，确认 U1 口径。
-- [ ] 在 1024 × 640 与 1440 × 900 检查 IA、侧栏、详情、标签和状态栏。
-- [ ] 检查英文长文案与中文文案，确认省略、tooltip 和换行规则可实现。
-- [ ] 确认三类字体候选、许可、打包和系统回退链。
-- [ ] 冻结 TOML schema、主题快照、命令、事件、错误码和 Mock/真实 Core 边界。
-- [ ] 核对中英 l10n Key 清单；中英词条齐全，占位符和 ICU 复数一致。
-- [ ] 确认 ANSI 16 色角色映射、对比度门槛和严格纯色模式行为。
-- [ ] 确认 Win98 探针组件、状态、尺寸与目标平台测试环境。
-- [ ] 确认 Golden 字体环境、坐标零容差断言、像素基线审阅与更新流程。
-- [ ] 关闭或明确转交第 12 节所有未决项；未决项有负责人和验收条件。
-- [ ] 复核本文与 `LayoutMetrics`、`LtfThemeExtension`、`ChromePainter` 实施计划一致。
-- [ ] 在 Design Issue 记录 Pin 结论和契约冻结引用，再允许前后端按契约并行实施。
+仅当以下条目全部勾检并在 Issue `#32` 记录 Pin 结论后，方可将本文档状态改为「已定稿」并解锁 `#26` 正式编码：
+
+- [ ] 维护者已在 Google Stitch 对主母版 `node_10054462412070205933` 与辅母版 `node_16529493060652031603` 完成 **Pin 定稿**。
+- [ ] 逐项核对第 1.2 节与第 3.2 节 `LayoutMetrics` 数值表（48 / 264 / 40 / 28 / 320 / 24）。
+- [ ] 核对第 4 节断点在 `1024 × 640` 与 `1440 × 900` 下的侧栏折叠与抽屉覆盖规则。
+- [ ] 核对第 7 节主题 TOML Schema 与 Rust↔Flutter 控制面命令/事件/错误码草案。
+- [ ] 核对第 8 节中英 `.arb` Key 清单无遗漏且兼容英文长文本截断规则。
+- [ ] Issue `#32` 评论区已记录双母版 Pin 结论，Draft PR `#41` 转为 Ready 并经 CI 验证合入 `main`。
