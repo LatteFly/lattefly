@@ -1,20 +1,16 @@
 # LatteFly 桌面工作台设计契约（v2）
 
-> **状态：既有 15 屏基线已定稿（2026-12-15 `#32`）；本次新增现代 macOS 原生明/暗 6 屏（`#42`）待维护者 Pin 确认。**
+> **状态：v2 五区骨架、`LayoutMetrics`、三类字体与 Rust↔Flutter 控制面契约已于 `#32` 冻结；本次（`#42`）将 Stitch 展示画布精简收敛为「3 套主题 × 4 个页面 = 12 屏」并完成全量界面文案真实化与 Spec Kit 组件板补全，待维护者 Pin 确认。**
 >
-> - **Stitch 项目**：`LatteFly`（Project ID `6557644958635803078`；主会话 `1888279204185666945`，macOS 扩展会话 `13507350510797508861` / `13161491914451951326` / `2699031529456987397`）
-> - **v2 母版矩阵（7 套主题 × 3 个核心页面 = 21 屏，`1440 × 900` 客户区）**：
->   - **Material 深色三版（#32 已定稿）**：工作态 `node_10054462412070205933` · M1 启动壳 `node_16529493060652031603` · ER 模型图 `node_5173202715425902987`
->   - **Material 浅色三版（#32 已定稿）**：工作态 `node_10081698698260020908` · M1 启动壳 `node_6650335585289035593` · ER 模型图 `node_18367884044805001561`
->   - **Windows Classic 三版（#32 已定稿）**：工作态 `node_15625468062415578910` · M1 启动壳 `node_14009372957718235342` · ER 模型图 `node_8380985335570390086`
->   - **Inspinia 经典三版（#32 已定稿）**：工作态 `node_15561428107097728266` · M1 启动壳 `node_7974548149737198014` · ER 模型图 `node_1720693164488139648`
->   - **Classic Mac 三版（#32 已定稿）**：工作态 `node_13235699047729514410` · M1 启动壳 `node_9339698768100495880` · ER 模型图 `node_17687128575950944361`
->   - **macOS 原生浅色三版（#42 待确认）**：工作态 `node_2907162105014479643` · M1 启动壳 `node_9514712841330266913` · ER 模型图 `node_11936179794209398750`
->   - **macOS 原生深色三版（#42 待确认）**：工作态 `node_4021050184690786776` · M1 启动壳 `node_7091414294577051465` · ER 模型图 `node_8713937336618215972`
-> - **v1 清理状态**：旧版 v1 草稿（`node_15213839214771512758`）及本地旧暂存已彻底移除。
-> - **本地过程归档**：`staging/M1/32-workbench-design/v2-screens/` 与 `staging/M1/42-macos-modern-design/screens/`（全部 21 屏 HTML 归档于本地忽略目录，不入库）
+> - **Stitch 项目**：`LatteFly`（Project ID `6557644958635803078`）
+> - **v2.1 母版矩阵（3 套主题 × 4 个核心页面 = 12 屏，`1440 × 900` 客户区）**：
+>   - **Material 深色四版**：Spec Kit `node_14294068222151315293` · 工作态 `node_10054462412070205933` · 欢迎页 `node_16529493060652031603` · ER 模型图 `node_5173202715425902987`
+>   - **Material 浅色四版**：Spec Kit `node_9517279834093043861` · 工作态 `node_10081698698260020908` · 欢迎页 `node_6650335585289035593` · ER 模型图 `node_18367884044805001561`
+>   - **Classic Mac 四版**：Spec Kit `node_13464920187509477548` · 工作态 `node_13235699047729514410` · 欢迎页 `node_9339698768100495880` · ER 模型图 `node_17687128575950944361`
+> - **画布精简与清理说明**：旧版 v1 草稿（`node_15213839214771512758`）已移除；`Windows Classic`、`Inspinia 经典`、`macOS 原生浅色/深色` 经视觉重叠度与复古精致度评审后从展示画布裁撤（`Win98` 仅保留作为第 10 节 `RenderBox` 零位移技术探针）。
+> - **本地过程归档**：`staging/M1/32-workbench-design/v2-screens/` 与 `staging/M1/42-design-spec-kit-and-copy/verified/`（全部 12 屏 HTML 归档于本地忽略目录，不入库）
 >
-> 原有 15 屏与 `LayoutMetrics`、五区 IDE 骨架、三类字体、主题 TOML Schema、Rust↔Flutter 控制面契约及 `.arb` Key 清单已于 2026-12-15 定稿冻结，作为 `#26` 及后续里程碑实施依据；本次 `#42` 补充的现代 macOS 原生明/暗 6 屏待维护者在 Stitch 复核确认。
+> `LayoutMetrics`、五区 IDE 骨架、三类字体、主题 TOML Schema、Rust↔Flutter 控制面契约及 `.arb` Key 清单作为 `#26` 及后续里程碑实施依据；本次 `#42` 补充的 3 套 Spec Kit 与 12 屏真实文案定稿待维护者在 Stitch 复核 Pin 确认。
 
 ---
 
@@ -75,11 +71,13 @@
 ║ 6+2  │ （资产 / 凭据 / 隧道 / DB 等）│ 内部可含 28dp 极简窗格条           │ ，承载详 ║
 ║ 槽位 │                             │                                   │ 情与 AI）║
 ║      ├─────────────────────────────┤                                   │          ║
-║      │ 24dp 安全底栏（禁止 ~/.ssh） │                                   │          ║
+║      │ 24dp 资产统计 / 存储底栏    │                                   │          ║
 ╟──────┴─────────────────────────────┴───────────────────────────────────┴──────────╢
-║ 24dp 贯穿状态栏：[Vault 硬件绑定状态 | 隧道主备延迟 | 当前对象]  [任务 | 调和 | 主题 | 语言] ║
+║ 24dp 贯穿状态栏：[隧道与延迟 / 库摘要 | 编码]             [任务 | 主题 | 语言]   ║
 ╚═══════════════════════════════════════════════════════════════════════════════════╝
 ```
+
+> 注：Vault 锁态统一收敛至顶栏右侧可交互徽标（`Vault 已解锁` / `Vault 未初始化`），底栏不再重复输出 Vault 与底层硬件/算法术语，以提升信息密度并避免视觉冗余。
 
 ### 2.2 区域职责与约束表
 
@@ -88,53 +86,50 @@
 | **功能导航轨 (Activity Rail)** | 在资产、凭据、隧道、文件、数据库、笔记及审计/设置间切换上下文侧栏 | 宽 `48`（40×40 热区） | 选中「资产」 | 禁止动态改变宽度；禁止挤入二级文本标签 |
 | **上下文侧栏 (Context Sidebar)** | 随导航轨切换展示当前域树/列表与快速过滤 | 展开 `264`，折叠 `0` | `>=1152` 展开；`<1152` 折叠 | 禁止内容长名称反向撑宽侧栏；禁止跨水平滚动 |
 | **单行工作区顶栏 (Workspace Top Bar)** | 会话标签管理、命令面板入口、分屏控制、Vault 锁态徽标、抽屉开关 | 高 `40` | 始终可见 | 禁止换行变双行；禁止放 Web 账号头像或菜单；禁止主题阴影撑高 |
-| **主工作区 (Main Workspace)** | 承载多标签、分屏窗格（SSH 终端 / SQL 与表格 / VFS 双面板 / ER 图 / 笔记 / M1 启动壳） | 宽高唯一弹性 | 填满剩余区域 | 禁止把整表/整日志一次性序列化入 Dart 堆；禁止常驻遮挡主区的浮层 |
+| **主工作区 (Main Workspace)** | 承载多标签、分屏窗格（SSH 终端 / SQL 与表格 / VFS 双面板 / ER 图 / 笔记 / 欢迎页） | 宽高唯一弹性 | 填满剩余区域 | 禁止把整表/整日志一次性序列化入 Dart 堆；禁止常驻遮挡主区的浮层 |
 | **右侧抽屉 (Detail / AI Drawer)** | 展示当前选中资产安全元数据、审计摘要及未来 `M31–M32` 强门禁 AI 运维面板 | 宽 `320` | **默认收起** | 禁止在 `1024–1151` 宽度强制内联挤压主区；禁止展示明文凭据 |
-| **底部状态栏 (Status Bar)** | 展示 Vault 状态、活跃隧道与延迟、当前焦点对象、后台任务、终端配色、主题与语言 | 高 `24` | 始终可见 | 禁止折行；禁止输出多行错误堆栈（详细诊断进日志/弹窗） |
+| **底部状态栏 (Status Bar)** | 展示活跃隧道与延迟/库摘要、换行编码、后台任务、当前布局或主题与语言 | 高 `24` | 始终可见 | 禁止折行；禁止与顶栏重复展示 Vault 状态；禁止输出底层工程术语或错误堆栈 |
 | **模态命令面板 (Command Palette)** | `Ctrl+K` 触发的全工作区居中模态命令与快速跳转面板 | 宽 `560`（最大 `视口 - 32`） | 关闭 | 禁止以常驻卡片形式占屏；禁止缓存明文口令/私钥 |
 
 ### 2.3 功能导航轨 8 槽位契约
 
-为完整承接 `docs/roadmap.md` 全部领域并在 `M1` 保持清晰预期，导航轨固定为「顶部 6 业务域 + 底部 2 全局项」：
+为完整承接 `docs/roadmap.md` 全部领域并在初期版本保持清晰产品预期（界面中不暴露 `M1`/`M2`/`M3` 等内部里程碑代号），导航轨固定为「顶部 6 业务域 + 底部 2 全局项」：
 
-| 槽位 | 名称 | 对应 `ltf-*` 域与里程碑 | `M1` 启动壳表现 |
+| 槽位 | 名称 | 对应 `ltf-*` 域与里程碑 | 初期欢迎页侧栏表现 |
 | :--- | :--- | :--- | :--- |
-| 上 1 | **资产** | `ltf-asset`（`M3`） | 默认选中；侧栏展示「暂无已导入资产」+ `严禁读取 ~/.ssh` 提示 |
-| 上 2 | **凭据** | `ltf-vault` / `ltf-keyring`（`M2`） | 可点击切换侧栏占位提示「独立凭据中心将在 M2 交付」 |
-| 上 3 | **隧道** | `ltf-tunnel`（`M5`） | 可点击切换侧栏占位提示「多跳隧道与节点主备将在 M5 交付」 |
-| 上 4 | **文件** | `ltf-vfs-*`（`M6` / `M24–M25`） | 可点击切换侧栏占位提示「双面板 VFS 将在 M6 起交付」 |
-| 上 5 | **数据库** | `ltf-db-*` / `ltf-graph-*`（`M7–M23`） | 可点击切换侧栏占位提示「纯 Rust 数据库与模型图将在 M7 起交付」 |
-| 上 6 | **笔记** | `ltf-notes` / `ltf-text-engine`（`M26–M27`） | 可点击切换侧栏占位提示「块笔记与大文本引擎将在 M26 起交付」 |
-| 下 1 | **审计与同步** | `ltf-audit` / `ltf-sync-*`（`M3` / `M28`） | 展示脱敏审计与零知识同步能力占位入口 |
-| 下 2 | **设置** | `ltf-theme-spec` / `ui/`（`M1`） | **M1 真实可用**：打开外观、主题、三类字体、严格纯色模式与语言设置 |
+| 上 1 | **资产** | `ltf-asset`（`M3`） | 默认选中；侧栏展示「暂无连接与资产」+「创建主机、隧道或数据库连接」+ `新建资产` 主按钮 |
+| 上 2 | **凭据** | `ltf-vault` / `ltf-keyring`（`M2`） | 点击展示「尚未初始化本地加密 Vault」引导与 `立即初始化` 入口 |
+| 上 3 | **隧道** | `ltf-tunnel`（`M5`） | 点击展示清晰空态引导提示（不泄露内部里程碑编号） |
+| 上 4 | **文件** | `ltf-vfs-*`（`M6` / `M24–M25`） | 点击展示清晰空态引导提示 |
+| 上 5 | **数据库** | `ltf-db-*` / `ltf-graph-*`（`M7–M23`） | 点击展示清晰空态引导提示 |
+| 上 6 | **笔记** | `ltf-notes` / `ltf-text-engine`（`M26–M27`） | 点击展示清晰空态引导提示 |
+| 下 1 | **审计与同步** | `ltf-audit` / `ltf-sync-*`（`M3` / `M28`） | 展示脱敏审计与本地同步状态概览 |
+| 下 2 | **设置** | `ltf-theme-spec` / `ui/`（`M1`） | **立即可用**：打开外观主题、三类字体、严格纯色模式与语言设置 |
 
 - **交互规则**：点击当前已激活的顶部业务图标，切换上下文侧栏的展开/折叠（等价于 `Ctrl+B`）；点击未激活图标，若侧栏处于折叠态则自动展开并切换到该域上下文。
 
-### 2.4 v2 二十一屏设计矩阵与对照职责
+### 2.4 v2.1 十二屏设计矩阵与对照职责
 
-为全面验证「换肤不换布局」与跨业务域复用能力，Stitch 画布保留 **7 套主题 × 3 个核心页面 = 21 张 v2 屏**（全部共享 `48 / 264(0) / 40 / 28 / 24` 五区外框与 `1440 × 900` 客户区基准）：
+为兼顾「换肤不换布局」、设计令牌可追溯性与真实产品文案规范，Stitch 画布整理为 **3 套核心主题 × 4 个页面 = 12 张规范屏**（每套主题最左侧配置 1 张 Spec Kit 组件规范板；全部视图共享 `48 / 264(0) / 40 / 28 / 24` 五区外框与 `1440 × 900` 客户区基准）：
 
-| 主题皮肤 | 高密度工作态（SSH + SQL/表格分屏） | M1 启动壳（真实空态 + 字体/探针） | ER 模型图工作态（分组 + 锁定 + 正交路由） |
-| :--- | :--- | :--- | :--- |
-| **Material 深色（主基线）** | [`node_10054462412070205933`](https://stitch.google.com/projects/6557644958635803078?node-id=node_10054462412070205933) | [`node_16529493060652031603`](https://stitch.google.com/projects/6557644958635803078?node-id=node_16529493060652031603) | [`node_5173202715425902987`](https://stitch.google.com/projects/6557644958635803078?node-id=node_5173202715425902987) |
-| **Material 浅色** | [`node_10081698698260020908`](https://stitch.google.com/projects/6557644958635803078?node-id=node_10081698698260020908) | [`node_6650335585289035593`](https://stitch.google.com/projects/6557644958635803078?node-id=node_6650335585289035593) | [`node_18367884044805001561`](https://stitch.google.com/projects/6557644958635803078?node-id=node_18367884044805001561) |
-| **Windows Classic（零位移复古验证）** | [`node_15625468062415578910`](https://stitch.google.com/projects/6557644958635803078?node-id=node_15625468062415578910) | [`node_14009372957718235342`](https://stitch.google.com/projects/6557644958635803078?node-id=node_14009372957718235342) | [`node_8380985335570390086`](https://stitch.google.com/projects/6557644958635803078?node-id=node_8380985335570390086) |
-| **Inspinia 经典（色调映射参考）** | [`node_15561428107097728266`](https://stitch.google.com/projects/6557644958635803078?node-id=node_15561428107097728266) | [`node_7974548149737198014`](https://stitch.google.com/projects/6557644958635803078?node-id=node_7974548149737198014) | [`node_1720693164488139648`](https://stitch.google.com/projects/6557644958635803078?node-id=node_1720693164488139648) |
-| **Classic Mac（早期 Platinum）** | [`node_13235699047729514410`](https://stitch.google.com/projects/6557644958635803078?node-id=node_13235699047729514410) | [`node_9339698768100495880`](https://stitch.google.com/projects/6557644958635803078?node-id=node_9339698768100495880) | [`node_17687128575950944361`](https://stitch.google.com/projects/6557644958635803078?node-id=node_17687128575950944361) |
-| **macOS 原生浅色（#42 待确认）** | [`node_2907162105014479643`](https://stitch.google.com/projects/6557644958635803078?node-id=node_2907162105014479643) | [`node_9514712841330266913`](https://stitch.google.com/projects/6557644958635803078?node-id=node_9514712841330266913) | [`node_11936179794209398750`](https://stitch.google.com/projects/6557644958635803078?node-id=node_11936179794209398750) |
-| **macOS 原生深色（#42 待确认）** | [`node_4021050184690786776`](https://stitch.google.com/projects/6557644958635803078?node-id=node_4021050184690786776) | [`node_7091414294577051465`](https://stitch.google.com/projects/6557644958635803078?node-id=node_7091414294577051465) | [`node_8713937336618215972`](https://stitch.google.com/projects/6557644958635803078?node-id=node_8713937336618215972) |
+| 主题皮肤 | 主题规范与组件板（Spec Kit） | 高密度工作态（SSH + SQL 分屏） | 欢迎页 / 首次启动（真实产品文案） | ER 模型图工作态（分组 + 锁定 + 正交连线） |
+| :--- | :--- | :--- | :--- | :--- |
+| **Material 深色（主基线）** | [`node_14294068222151315293`](https://stitch.google.com/projects/6557644958635803078?node-id=node_14294068222151315293) | [`node_10054462412070205933`](https://stitch.google.com/projects/6557644958635803078?node-id=node_10054462412070205933) | [`node_16529493060652031603`](https://stitch.google.com/projects/6557644958635803078?node-id=node_16529493060652031603) | [`node_5173202715425902987`](https://stitch.google.com/projects/6557644958635803078?node-id=node_5173202715425902987) |
+| **Material 浅色** | [`node_9517279834093043861`](https://stitch.google.com/projects/6557644958635803078?node-id=node_9517279834093043861) | [`node_10081698698260020908`](https://stitch.google.com/projects/6557644958635803078?node-id=node_10081698698260020908) | [`node_6650335585289035593`](https://stitch.google.com/projects/6557644958635803078?node-id=node_6650335585289035593) | [`node_18367884044805001561`](https://stitch.google.com/projects/6557644958635803078?node-id=node_18367884044805001561) |
+| **Classic Mac（早期 Platinum）** | [`node_13464920187509477548`](https://stitch.google.com/projects/6557644958635803078?node-id=node_13464920187509477548) | [`node_13235699047729514410`](https://stitch.google.com/projects/6557644958635803078?node-id=node_13235699047729514410) | [`node_9339698768100495880`](https://stitch.google.com/projects/6557644958635803078?node-id=node_9339698768100495880) | [`node_17687128575950944361`](https://stitch.google.com/projects/6557644958635803078?node-id=node_17687128575950944361) |
 
-三类页面的设计分工：
+四类页面的设计分工：
 
-1. **高密度工作态**：验证 SSH 终端调和色板与 PostgreSQL SQL / `28dp` 百万行表格在 50/50 分屏下的信息密度与字体对齐。
-2. **M1 启动壳**：1:1 指导 `#26` 的 M1 桌面壳实施与验收（真实空状态、`Vault 未初始化（M2 交付）`、安全基线摘要、快捷入口与三类字体/探针预览）。
-3. **ER 模型图工作态**：验证导航轨切至「数据库」时，侧栏切换为「数据库与模型」上下文树，主工作区承接图形画布的契约边界（供 `M21–M23` 模型图交付沿用）。
+1. **主题规范与组件板（Spec Kit）**：每行第 0 列，统一固化该主题的 13 个语义色令牌、终端 ANSI 0–15 调和色带、5 态按钮矩阵（默认/悬停/按下/聚焦/禁用）、表单与状态徽章、28dp 树/表组件切片及三类字体样本（`ui_font` / `code_font` / `table_font`）。
+2. **高密度工作态**：验证 SSH 终端调和色板与 PostgreSQL SQL / `28dp` 结果表格在 50/50 分屏下的信息密度与字体对齐；展示真实运维日志与一致的结果行数（`已返回 50 行 · 耗时 12.4 ms` / `显示 1–7 / 50`）。
+3. **欢迎页 / 首次启动工作台**：面向最终用户的真实空态启动页（`开始` 页签、`暂无连接与资产`、`Vault 未初始化` 提示与 `立即初始化` 按钮、4 项快捷操作、3 套正式主题切换器与「最近工作区」空态），不泄露开发期里程碑编号或内部调试探针。
+4. **ER 模型图工作态**：验证导航轨切至「数据库」时，侧栏切换为「数据库与模型」上下文树，主工作区承接图形画布的契约边界（供 `M21–M23` 模型图交付沿用）。
 
 ### 2.5 ER 模型图工作区契约边界
 
-- **顶部 `28dp` 模型图工具条**：固定高度沿用 `paneHeaderHeight = 28`，承载模型路径、当前布局算法（分层 Sugiyama / 力导向 / 正交网格 / 放射）、「重排（保留锁定节点）」、导出 DDL 与右侧 `LOD` / `R-Tree 视口裁剪` 状态，不另起大型悬浮面板。
-- **分组、锁定节点与正交路由**：分组框使用 `1dp` 虚线边框与固定内边距；手动锁定节点右上角固定展示图钉锁定徽标，重排时 Rust `ltf-graph-layout` 保持锁定节点坐标不动并重新路由其余节点与正交避障折线（`1:N` / `1:1`）。
-- **视口渲染与小地图**：Rust 侧通过 R-Tree 裁剪仅向 Flutter `LeafRenderObjectWidget` 发送视口相交图元（`Float32List`）；画布右下角保留 `140 × 84dp` 缩略小地图与单行性能统计条，不遮挡主表连线。
+- **顶部 `28dp` 模型图工具条**：固定高度沿用 `paneHeaderHeight = 28`，界面展示面向 DBA 的真实控制文案：`ops_db (public)`、`布局: 层次排列`、`自动重排（保留锁定）`、`导出 DDL`、缩放百分比 `100%` 与 `适应画布`（不暴露 `Sugiyama` / `R-Tree` / `LOD` 等底层引擎术语；底层由 Rust `ltf-graph-layout` 与 R-Tree 视口裁剪实现）。
+- **分组、锁定节点与正交路由**：分组框使用 `1dp` 虚线边框与固定内边距；表数量与列数统一中文格式（`3 张表` / `2 张表` / `5 列` / `4 列`），手动锁定节点右上角固定展示图钉锁定徽标（`已锁定`），重排时保持锁定节点坐标不动并重新路由其余节点与正交避障折线（`1:N` / `1:1`）。
+- **视口渲染与小地图**：Rust 侧通过 R-Tree 裁剪仅向 Flutter `LeafRenderObjectWidget` 发送视口相交图元（`Float32List`）；画布右下角保留 `140 × 84dp` 缩略小地图与单行真实视野摘要（如 `public · 5 张表 · 2 个分组 · 100%`），不遮挡主表连线。
 
 ---
 
@@ -292,7 +287,7 @@ macOS 上默认以 `Cmd` 映射 `Ctrl`（`M1` 实施后三端实测微调）。�
 
 ### 7.2 主题包 TOML Schema（`schema_version = 1`）
 
-- 必需字段：`schema_version`、`id`、`family`（`material | macos_modern | inspinia | win31 | win98 | winxp | win10 | classic_mac`）、`mode`（`light | dark`）、`ui_font`、`code_font`、`table_font`、`ansi_0`–`ansi_15`、`[colors]` 语义色、`[metadata]`（`contrast_reference`、`min_normal_contrast`）。
+- 必需字段：`schema_version`、`id`、`family`（`material | win31 | win98 | winxp | win10 | classic_mac`）、`mode`（`light | dark`）、`ui_font`、`code_font`、`table_font`、`ansi_0`–`ansi_15`、`[colors]` 语义色、`[metadata]`（`contrast_reference`、`min_normal_contrast`）。
 - 禁止字段：任何窗口宽高、面板尺寸、内边距、圆角以外的布局偏移量、字号或行高。
 - `[colors]` 必须完整包含 13 个语义色：`background`（主内容底色，如深色示例 `#111318`）、`surface`（侧栏/顶栏/状态栏面板色，如 `#171A21`）、`surface_variant`（控件与高亮表面，如 `#1D212B`）、`foreground`（主文字 `#E6E8EE`）、`foreground_muted`（次级文字 `#9AA3B2`）、`border`（1px 分割线 `#2B313E`）、`accent`（强调蓝 `#8AB4F8`）、`on_accent`、`danger`、`warning`、`success`、`selection`、`cursor`。
 - 对比度基线：普通文本 >= `4.5:1`，大文本与关键控件边界/焦点框 >= `3.0:1`，复古皮肤同样适用。
@@ -362,35 +357,30 @@ min_normal_contrast = 4.5
 
 稳定错误码集合：`INVALID_ARGUMENT`、`UNSUPPORTED_COMMAND`、`NOT_READY`、`THEME_NOT_FOUND`、`THEME_INVALID`、`FONT_UNAVAILABLE`、`CANCELLED`、`INTERNAL`。严禁在错误消息中回显私钥、口令、Token 或完整敏感主机串。
 
-### 7.5 七套皮肤色调与零位移绘制规范
+### 7.5 三套展示皮肤色调与零位移绘制规范
 
-七套皮肤均使用同一套 `LayoutMetrics` 坐标与组件树，仅替换颜色令牌与 `ChromePainter` 盒内绘制：
+三套 Stitch 展示主题（以及第 10 节用于 Flutter 坐标不变量验证的 Win98 技术探针）均使用同一套 `LayoutMetrics` 坐标与组件树，仅替换颜色令牌与 `ChromePainter` 盒内绘制：
 
 | 皮肤 | 核心色调与表面层次 | 边框与圆角绘制 | 终端背景约定 |
 | :--- | :--- | :--- | :--- |
 | **Material 深色** | 底 `#111318`，面板 `#171A21`，控件 `#1D212B`，强调 `#8AB4F8` | `1dp` 细边 `#2B313E`，表面 `6dp` / 控件 `4dp` | 深底 `#111318` + 调和 ANSI 16 色 |
 | **Material 浅色** | 底 `#FFFFFF`，面板 `#F4F6F9`，控件 `#EAEEF4`，强调 `#1A5FD0` | `1dp` 细边 `#D2D8E2`，表面 `6dp` / 控件 `4dp` | 白底 `#FFFFFF` + 高对比浅色调和 ANSI（禁留黑底） |
-| **Windows Classic** | 系统灰 `#C0C0C0`，数据/画布 `#FFFFFF`，激活藏青 `#000080` + 白字 | **严格 `0dp` 直角**；盒内绘制 3D 凸起/凹陷双线（`#FFFFFF`/`#808080`/`#000000`） | 白底 `#FFFFFF` + 高对比经典深色语义 ANSI |
-| **Inspinia 经典** | 导航轨 `#23303D`，侧栏 `#2F4050`，顶栏/状态栏 `#FFFFFF`，工作区 `#F3F3F4`，强调 `#1AB394` | `1dp` 淡边框 `#E7EAEC`（侧栏 `#3B4D5E`），`4dp` 小圆角，激活左条 `2dp` `#1AB394` | 白底 `#FFFFFF` + 高对比调和 ANSI（禁留黑底） |
-| **Classic Mac（早期 Platinum）** | Platinum 银灰 `#DDDDDD`/`#E5E5E5`，数据/画布 `#FFFFFF`，钴蓝强调 `#2B4EA2`，选区 `#B5D5FF` | `1dp` 炭黑轮廓 `#111111` + 盒内白高光/深灰阴影 + 顶栏/窗格条水平 pinstripe 横纹；`3dp` 微圆角 | 白底 `#FFFFFF` + 高对比经典深色语义 ANSI（禁留黑底） |
-| **macOS 原生浅色** | 导航轨 `#ECECF1`，侧栏 `#F2F2F7`，顶栏/状态栏 `#F8F8FA`，工作区 `#FFFFFF`，强调 `#007AFF`，选区 `#DCEBFF` | `1dp` 发丝细边 `#DFDFE4`，macOS 柔和 `6dp` 圆角与分段控件微浮质感（严禁自绘交通灯按钮） | 白底 `#FFFFFF` + 高对比 Apple 浅色语义 ANSI（禁留黑底） |
-| **macOS 原生深色** | 导航轨 `#202023`，侧栏 `#252528`，顶栏/状态栏 `#26262A`，工作区 `#1C1C1E`，强调 `#0A84FF`，选区 `rgba(10,132,255,0.22)` | `1dp` 发丝细边 `#38383D`，macOS 柔和 `6dp` 圆角与深色分段控件微浮质感（严禁自绘交通灯按钮） | 深炭灰底 `#1C1C1E` + 高对比 Apple 深色语义 ANSI |
-
-> **合规边界**：Inspinia 经典风格仅提取颜色层次与高对比语义色作为 LatteFly 原生 `assets/themes/*.toml` 与 `ChromePainter` 皮肤实现参考；**严禁**将外部商业 HTML/CSS/JS 模板原文件、Mega Menu 或 Web 账号菜单引入仓库。
+| **Classic Mac（早期 Platinum）** | Platinum 银灰 `#DDDDDD`/`#E5E5E5`，数据/画布 `#FFFFFF`，钴蓝强调 `#2B4EA2`，选区 `#B5D5FF` | `1dp` 炭黑轮廓 `#111111` + 盒内白高光 `#FFFFFF` / 深灰阴影 `#888888` + 顶栏/窗格条水平 Pinstripe 横纹；`3dp` 微圆角 | 白底 `#FFFFFF` + 高对比经典深色语义 ANSI（禁留黑底） |
+| **Win98 皮肤探针（技术校验，非展示行）** | 系统灰 `#C0C0C0`，数据/画布 `#FFFFFF`，激活藏青 `#000080` + 白字 | **严格 `0dp` 直角**；盒内绘制 3D 凸起/凹陷双线（`#FFFFFF`/`#808080`/`#000000`） | 白底 `#FFFFFF` + 高对比经典深色语义 ANSI |
 
 ---
 
 ## 8. 中英多语言 `.arb` Key 清单
 
-保留 `#24` 已落地的 6 个词条 Key（`appTitle`、`shellHeadline`、`shellSubtitle`、`switchLanguageTooltip`、`localeZhLabel`、`localeEnLabel`）且不改名；按 v2 架构移除旧 Web 用户菜单词条，补齐导航轨、Vault 锁态、分屏、M1 启动壳与三类字体预览词条：
+保留 `#24` 已落地的 6 个词条 Key（`appTitle`、`shellHeadline`、`shellSubtitle`、`switchLanguageTooltip`、`localeZhLabel`、`localeEnLabel`）且不改名；同时遵循真实产品文案准则，不在可见界面中暴露 `M1/M2/M3` 内部里程碑代号、底层框架名（`Pure Rust` / `Flutter Shell`）或图形引擎术语（`R-Tree` / `LOD` / `Sugiyama`）：
 
 ### 8.1 导航轨、工作台骨架与状态栏
 
 | Key | 简体中文 | English | 使用位置 |
 | :--- | :--- | :--- | :--- |
 | `appTitle` | LatteFly 运维工作台 | LatteFly Ops Workbench | 原生窗口标题 |
-| `shellHeadline` | LatteFly 桌面工作台骨架已就绪 | LatteFly Thin Desktop Shell Ready | M1 启动壳标题 |
-| `shellSubtitle` | 安全第一 · 性能第二 · 美工第三 | Security First · Performance Second · Craft Third | M1 启动壳副标题 |
+| `shellHeadline` | LatteFly | LatteFly | 欢迎页主标题 |
+| `shellSubtitle` | 主机、隧道与数据库一体化运维工作台 | Unified Ops Workbench for Hosts, Tunnels & Databases | 欢迎页副标题 |
 | `railAssets` | 资产 | Assets | 导航轨槽位 1 |
 | `railCredentials` | 凭据 | Credentials | 导航轨槽位 2 |
 | `railTunnels` | 隧道 | Tunnels | 导航轨槽位 3 |
@@ -403,43 +393,49 @@ min_normal_contrast = 4.5
 | `sidebarSearchPlaceholder` | 过滤资产、凭据或隧道... | Filter assets, credentials, or tunnels... | 侧栏搜索框 |
 | `sidebarCollapseTooltip` | 折叠侧栏 | Collapse sidebar | 侧栏折叠按钮 |
 | `sidebarExpandTooltip` | 展开侧栏 | Expand sidebar | 侧栏展开入口 |
-| `sidebarEmptyAssets` | 暂无已导入资产 | No imported assets | M1 启动壳侧栏 |
-| `sidebarSecurityNotice` | 独立凭据库 · 禁止读取 ~/.ssh | Isolated vault · Never reads ~/.ssh | 侧栏底部安全条 |
-| `newAssetDeferred` | 新建资产（M3 开放） | New asset (opens in M3) | M1 禁用按钮 |
-| `welcomeTabTitle` | 欢迎 · 工作台 | Welcome · Workbench | M1 默认标签 |
-| `newTabTooltip` | 新建标签 | New tab | 顶栏 `+` 按钮 |
+| `sidebarEmptyAssets` | 暂无连接与资产 | No connections or assets yet | 欢迎页侧栏空态标题 |
+| `sidebarEmptyAssetsHint` | 创建主机、隧道或数据库连接 | Create a host, tunnel, or database connection | 欢迎页侧栏空态副文 |
+| `sidebarLocalVaultNotice` | 本地加密库 · 独立存储 | Local encrypted vault · Isolated storage | 欢迎页侧栏底脚 |
+| `sidebarAssetCountSummary` | 共 {count} 项资产 · {online} 在线 | {count} assets · {online} online | 工作态侧栏底脚 |
+| `newAssetAction` | 新建资产 | New Asset | 侧栏新建资产按钮 |
+| `welcomeTabTitle` | 开始 | Getting Started | 欢迎页默认标签 |
+| `newTabTooltip` | 新建连接 | New connection | 顶栏 `+` 按钮 |
 | `closeTabTooltip` | 关闭标签 | Close tab | 标签关闭按钮 |
 | `toggleSplitTooltip` | 分屏切换 | Toggle split panes | 顶栏分屏按钮 |
 | `toggleDetailDrawerTooltip` | 展开或收起右侧抽屉 | Toggle detail drawer | 顶栏抽屉按钮 |
 | `detailDrawerTitle` | 详情与上下文 | Details & Context | 右侧抽屉标题 |
 | `detailDrawerEmpty` | 选择一个对象以查看详情 | Select an item to view details | 抽屉空态 |
-| `vaultStatusUnlocked` | Vault 已解锁 | Vault Unlocked | 顶栏安全徽标（M2+） |
-| `vaultStatusLocked` | Vault 已锁定 | Vault Locked | 顶栏安全徽标（M2+） |
-| `vaultStatusUninitialized` | Vault 未初始化（M2 交付） | Vault Uninitialized (M2) | M1 顶栏安全徽标 |
-| `statusVaultBound` | Vault 已解锁 · 硬件绑定 | Vault unlocked · Hardware-bound | 状态栏（M2+） |
-| `statusM1Shell` | M1 基础骨架 · Vault 待初始化（M2） | M1 Shell · Vault pending (M2) | M1 状态栏 |
-| `statusActiveSessions` | {count} 活动会话 | {count} active sessions | 状态栏（ICU 复数） |
-| `statusBackgroundTasks` | {count} 后台任务 | {count} background tasks | 状态栏（ICU 复数） |
+| `vaultStatusUnlocked` | Vault 已解锁 | Vault Unlocked | 顶栏安全徽标 |
+| `vaultStatusLocked` | Vault 已锁定 | Vault Locked | 顶栏安全徽标 |
+| `vaultStatusUninitialized` | Vault 未初始化 | Vault Uninitialized | 欢迎页顶栏安全徽标 |
+| `statusVaultPending` | Vault 未创建 | Vault not created | 欢迎页底栏左侧 |
+| `statusActiveSessions` | {count} 个活动会话 | {count} active sessions | 状态栏（ICU 复数） |
+| `statusBackgroundTasksIdle` | 无后台任务 | No background tasks | 状态栏空闲任务摘要 |
 
-### 8.2 M1 启动壳、命令面板、外观与语言
+### 8.2 欢迎页、命令面板、外观与语言
 
 | Key | 简体中文 | English | 使用位置 |
 | :--- | :--- | :--- | :--- |
-| `m1ContractStrip` | 零知识加密 Vault（M2）· 严禁读取 ~/.ssh · Pure Rust Core + Flutter Shell | Zero-knowledge Vault (M2) · Never reads ~/.ssh · Pure Rust Core + Flutter Shell | M1 安全摘要条 |
-| `quickActionsTitle` | 快捷操作 | Quick Actions | M1 左区块 |
-| `themeAndFontPreviewTitle` | M1 主题与三类字体实时预览 | M1 Theme & Three-Font Live Preview | M1 右区块 |
-| `fontRoleUi` | 界面字体 (ui_font) | UI Font (ui_font) | 字体预览与设置 |
-| `fontRoleCode` | 代码字体 (code_font) | Code Font (code_font) | 字体预览与设置 |
-| `fontRoleTable` | 表格字体 (table_font) | Table Font (table_font) | 字体预览与设置 |
-| `skinProbeWin98` | Win98 皮肤探针 | Win98 Skin Probe | M1 皮肤切换器 |
+| `vaultInitBannerTitle` | 尚未初始化本地加密 Vault | Local encrypted Vault is not initialized | 欢迎页引导条主文 |
+| `vaultInitBannerDesc` | 凭据仅本地加密保存，不读取系统 ~/.ssh | Credentials stay encrypted locally; never reads ~/.ssh | 欢迎页引导条说明 |
+| `vaultInitAction` | 立即初始化 | Initialize Now | 欢迎页引导条按钮 |
+| `quickActionsTitle` | 快捷操作 | Quick Actions | 欢迎页左区块 |
+| `recentWorkspacesTitle` | 最近工作区 | Recent Workspaces | 欢迎页右下方区块 |
+| `recentWorkspacesEmpty` | 初始化 Vault 后，最近访问的主机与数据库会显示在这里 | Recently opened hosts and databases will appear here after initializing Vault | 最近工作区空态 |
+| `appearanceThemesTitle` | 外观主题 | Appearance Themes | 欢迎页主题快切标题 |
+| `appearanceSettingsTitle` | 外观设置 | Appearance Settings | 设置页标题 |
+| `fontRoleUi` | 界面字体 (ui_font) | UI Font (ui_font) | 设置页 / Spec Kit 字体区 |
+| `fontRoleCode` | 代码字体 (code_font) | Code Font (code_font) | 设置页 / Spec Kit 字体区 |
+| `fontRoleTable` | 表格字体 (table_font) | Table Font (table_font) | 设置页 / Spec Kit 字体区 |
 | `commandPaletteOpen` | 命令面板 | Command Palette | 顶栏按钮与标题 |
 | `commandSearchPlaceholder` | 搜索命令、资产或切换外观... | Search commands, assets, or appearance... | 命令面板输入 |
 | `commandNoResults` | 没有匹配的命令 | No matching commands | 空结果 |
-| `appearanceSettingsTitle` | 外观设置 | Appearance Settings | 设置页标题 |
 | `themeLight` | Material 浅色 | Material Light | 主题名 |
 | `themeDark` | Material 深色 | Material Dark | 主题名 |
-| `terminalHarmonized` | 调和色板 | Harmonized Palette | 终端配色模式 |
-| `terminalMonochrome` | 严格纯色模式 | Strict Monochrome | 终端配色模式 |
+| `themeClassicMac` | Classic Mac | Classic Mac | 主题名 |
+| `skinProbeWin98` | Win98 皮肤探针 | Win98 Skin Probe | 内部设置/技术回归开关名 |
+| `terminalHarmonized` | 调和色板 | Harmonized Palette | 终端配色设置项 |
+| `terminalMonochrome` | 严格纯色模式 | Strict Monochrome | 终端配色设置项 |
 | `switchLanguageTooltip` | 切换界面语言（中文 / English） | Switch UI language (中文 / English) | 语言切换 |
 | `localeZhLabel` | 当前语言：简体中文 | Current language: Simplified Chinese | 语言状态 |
 | `localeEnLabel` | 当前语言：English | Current language: English | 语言状态 |
@@ -497,7 +493,7 @@ Win98 探针用于端到端验证 `ChromePainter` 能在 **v2 五区骨架** 的
 | 编号 | 事项 | 当前结论 / 建议 | 实施与验收归属 |
 | :--- | :--- | :--- | :--- |
 | **U1** | 窗口尺寸与标题栏归属 | **已定稿**：采用系统原生标题栏，最小 `1024 × 640` 与参考 `1440 × 900` 均指客户区逻辑像素 | `#26` 三端桌面窗口配置与实测验证 |
-| **U2** | Stitch 15 屏矩阵验收口径 | **已定稿**（2026-12-15 维护者确认 Stitch v2 十五屏矩阵） | 全部 15 屏归档为 M1 冻结参考基线 |
+| **U2** | Stitch 12 屏 3×4 矩阵验收口径 | **待 Pin 确认**：`#32` 五区骨架基线已冻结；`#42` 将展示画布精简为 3 套主题（Material 深色 / Material 浅色 / Classic Mac）并补齐 3 张 Spec Kit 与全量真实产品文案，待维护者 Pin 确认 | 全部 12 屏确认后归档为 M1 参考基线 |
 | **U3** | 抽屉内联阈值 | 展开侧栏 + `320` 抽屉后主区 `>= 560` 时允许内联，否则覆盖 | `#26` 响应式断点与测试验证 |
 | **U4** | 三类字体默认栈与打包许可 | 主题默认栈 + 跨平台系统回退，测试固定字体用于 Golden | `#26` 选定可分发字体、核验许可并落地 Golden |
 | **U5** | Flutter SDK 与 `ui/pubspec.lock` 锁定 | 按 `#34` 审核约定，在 `#26` 配置完整 Flutter 环境时锁定 SDK 与 `pubspec.lock` | `#26` PR 一并验收与 CI 锁定 |
@@ -508,11 +504,9 @@ Win98 探针用于端到端验证 `ChromePainter` 能在 **v2 五区骨架** 的
 
 ## 13. Pin 后定稿复核清单
 
-已完成全部复核并确认定稿（复核日期：`2026-12-15`，确认人：`janssenkm`）：
+`#32` 原生基线已于 `2026-12-15` 完成定稿；本次 `#42` 精简 3×4 画布（12 屏）、Spec Kit 组件规范板与全量真实文案修订待维护者 Pin 确认：
 
-- [x] 维护者已在 Google Stitch 对核心母版（`node_10054462412070205933`、`node_16529493060652031603`、`node_10081698698260020908` 等 15 屏矩阵相关基准）完成 **Pin 定稿**。
-- [x] 逐项核对第 1.2 节与第 3.2 节 `LayoutMetrics` 数值表（48 / 264 / 40 / 28 / 320 / 24）。
-- [x] 核对第 4 节断点在 `1024 × 640` 与 `1440 × 900` 下的侧栏折叠与抽屉覆盖规则。
-- [x] 核对第 7 节主题 TOML Schema、五套皮肤规范与 Rust↔Flutter 控制面命令/事件/错误码草案。
-- [x] 核对第 8 节中英 `.arb` Key 清单无遗漏且兼容英文长文本截断规则。
-- [x] Issue `#32` 评论区已记录定稿结论，PR `#41` 转为 Ready 并经 CI 验证合入 `main`。
+- [x] `#32` 骨架与 `LayoutMetrics`（48 / 264 / 40 / 28 / 320 / 24）、响应式断点与 TOML Schema 契约已合并定稿。
+- [ ] 维护者在 Google Stitch 复核 **3 套主题 × 4 视图 = 12 屏**（3 张 Spec Kit + 9 张真实文案工作台界面）并完成 **Pin 定稿**。
+- [ ] 核对第 2.4 / 7.2 / 7.5 节 3 套展示主题、Win98 技术探针边界与第 8 节更新后的 `.arb` 文案清单无遗漏。
+- [ ] PR `#43` 经维护者确认后转为 Ready 并合并至 `main`，同步关闭 Issue `#42`。
