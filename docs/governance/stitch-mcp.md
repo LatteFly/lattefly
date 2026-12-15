@@ -36,9 +36,9 @@ git check-ignore -v .env
 | 工具 | 项目级配置 | 加载方式 |
 | --- | --- | --- |
 | Claude Code | `.mcp.json` | 首次提示时批准项目 MCP；用 `/mcp` 查看连接 |
-| agy / Antigravity CLI | `.agents/mcp_config.json` | `agy mcp list` |
+| agy / Antigravity CLI | `.agents/mcp_config.json` | `agy mcp list`。当前安装的 agy 1.5.16 只管理用户级 `mcp_config.json`，项目文件用于保留仓库契约；本机已通过 `agy mcp add stitch node <仓库绝对路径>/scripts/stitch_mcp.mjs` 注册用户级入口 |
 | Codex | `.codex/config.toml` | 将仓库标记为受信任项目；用 `codex mcp list` 检查。旧版本可能读取用户级 `~/.codex/config.toml` 中的 `[mcp_servers.stitch]` |
-| OpenCode | `.opencode/opencode.json` | `opencode mcp list` |
+| OpenCode | `.opencode/opencode.json` | `opencode mcp list`。配置显式传递 `HOME`、`XDG_CONFIG_HOME` 与 `LATTEFLY_STITCH_ENV`，避免 MCP 子进程丢失用户级配置路径 |
 | ZCode | `.zcode/config.json` | 在 Workspace MCP 页面信任项目配置；用 `zcode mcp list` 检查 |
 
 Codex 的本地命令配置不含密钥；如使用官方远程 HTTP 方式，认证头必须引用环境变量名，不能填写密钥值。
@@ -57,11 +57,11 @@ python3 -m json.tool .zcode/config.json >/dev/null
 claude mcp get stitch
 ```
 
-首次运行 `npx` 需要访问 npm registry，并会缓存固定版本的官方包。连接失败时先检查：工作目录是否为仓库根目录、Node.js 是否不低于 20、用户级凭据文件是否存在且权限为 `600`、网络是否能访问 Google Stitch。
+首次运行 `npx` 需要访问 npm registry，并会缓存固定版本的官方包。通过 `npx @google/stitch` 启动时使用 `mcp start` 子命令，而不是包提供的 `stitch-mcp` bin 名。连接失败时先检查：工作目录是否为仓库根目录、Node.js 是否不低于 20、用户级凭据文件是否存在且权限为 `600`、网络是否能访问 Google Stitch。
 
 ## 能力边界
 
-官方 MCP 支持项目与屏幕读取、屏幕生成/编辑、设计系统等操作，但不提供 Pin / finalize 工具。#32 要求的 Pin 定稿仍需在 Stitch 网页端完成，并在 Issue 中记录 Project ID、Screen IDs 与定稿时间。MCP 生成 HTML，Flutter 代码转换仍由编码 Agent 按本项目主题与多语言契约完成。
+官方 MCP 当前实际暴露 7 个工具：`stitch_find`、`stitch_get`、`stitch_create`、`stitch_delete`、`stitch_edit`、`stitch_generate`、`stitch_url`。它不提供 Pin / finalize 工具。#32 要求的 Pin 定稿仍需在 Stitch 网页端完成，并在 Issue 中记录 Project ID、Screen IDs 与定稿时间。MCP 不直接生成 Flutter 代码，Flutter 代码转换仍由编码 Agent 按本项目主题与多语言契约完成。
 
 ## 来源
 

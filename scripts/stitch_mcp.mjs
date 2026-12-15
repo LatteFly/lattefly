@@ -47,7 +47,7 @@ if (!env.STITCH_API_KEY && !env.STITCH_ACCESS_TOKEN) {
   process.exit(2);
 }
 
-const child = spawn('npx', ['--yes', PACKAGE, 'stitch-mcp'], {
+const child = spawn('npx', ['--yes', PACKAGE, 'mcp', 'start'], {
   env,
   stdio: 'inherit',
   shell: process.platform === 'win32',

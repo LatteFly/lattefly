@@ -4,8 +4,16 @@
     "servers": {
       "stitch": {
         "type": "local",
-        "command": ["node", "scripts/stitch_mcp.mjs"],
-        "enabled": true
+        "command": [
+          "node",
+          "scripts/stitch_mcp.mjs"
+        ],
+        "enabled": true,
+        "environment": {
+          "HOME": "{env:HOME}",
+          "XDG_CONFIG_HOME": "{env:HOME}/.config",
+          "LATTEFLY_STITCH_ENV": "{env:HOME}/.config/lattefly/stitch.env"
+        }
       }
     }
   }
