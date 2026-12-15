@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "stitch": {
+        "command": "node",
+        "args": ["scripts/stitch_mcp.mjs"]
+      }
+    }
+  }
+}

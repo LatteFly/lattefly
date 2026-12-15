@@ -12,4 +12,5 @@ LatteFly 主仓库，采用基于 **GitHub Issue 驱动开发** 与自动化 CI/
 - Issue、里程碑与协同研发总规范：`docs/governance/issue-and-milestone-spec.md`
 - 命令行日常工作流速查：`docs/governance/cli-workflow.md`
 - 平台设置核对与 App 指南：`docs/governance/github-settings-checklist.md`、`docs/governance/github-app-guide.md`
+- 项目级 Stitch MCP 与五种 AI 工具接入：`docs/governance/stitch-mcp.md`
 - 架构决策记录与安全策略：`docs/adr/README.md`、`SECURITY.md`
