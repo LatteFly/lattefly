@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const PACKAGE = '@google/stitch@0.14.1';
-const INPUT_KEYS = ['APIKEY_STITCH', 'STITCH_API_KEY', 'STITCH_ACCESS_TOKEN', 'GOOGLE_CLOUD_PROJECT', 'STITCH_PROJECT_ID'];
+const INPUT_KEYS = ['APIKEY_STITCH', 'STITCH_API_KEY', 'STITCH_ACCESS_TOKEN', 'GOOGLE_CLOUD_PROJECT', 'STITCH_PROJECT_ID', 'LATTEFLY_MCP_PROXY'];
 
 function readCredentialFile(path) {
   const values = {};
@@ -42,6 +42,11 @@ for (const key of INPUT_KEYS) {
 }
 
 if (env.APIKEY_STITCH && !env.STITCH_API_KEY) env.STITCH_API_KEY = env.APIKEY_STITCH;
+if (!env.HTTPS_PROXY && !env.https_proxy && env.LATTEFLY_MCP_PROXY) {
+  env.HTTPS_PROXY = env.LATTEFLY_MCP_PROXY;
+  env.HTTP_PROXY = env.LATTEFLY_MCP_PROXY;
+  env.NODE_USE_ENV_PROXY = '1';
+}
 if (!env.STITCH_API_KEY && !env.STITCH_ACCESS_TOKEN) {
   console.error(`缺少 Stitch 凭据：请设置 STITCH_API_KEY，或创建权限为 600 的 ${credentialFile}`);
   process.exit(2);

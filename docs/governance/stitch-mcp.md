@@ -29,6 +29,8 @@ git check-ignore -v .env
 
 也支持 `STITCH_API_KEY`、`STITCH_ACCESS_TOKEN`、`GOOGLE_CLOUD_PROJECT` 和 `STITCH_PROJECT_ID`。OAuth Access Token 会过期；需要自动续期时，使用 Google Cloud / gcloud ADC 获取新 Token 后更新用户级配置。API Key 与 Access Token 至少设置一个。
 
+如果网络需要代理，可在用户级文件设置 `LATTEFLY_MCP_PROXY`。启动器在尚未设置 `HTTPS_PROXY` / `https_proxy` 时将其作为 HTTP/HTTPS 代理，并设置 `NODE_USE_ENV_PROXY=1`。该 Node 内置代理开关要求 Node.js 24 或更高版本；仅设置 `HTTPS_PROXY` 对当前官方 MCP 不生效。代理地址属于本机环境，不写入仓库配置。
+
 ## 各工具配置
 
 均从仓库根目录启动。相对路径以项目根目录为工作目录。
