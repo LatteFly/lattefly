@@ -2,7 +2,7 @@
 
 > **状态：草案，待 Stitch Pin 后定稿。**
 >
-> Stitch 项目：`LatteFly`（Project ID `6557644958635803078`）；母版屏幕 ID `node_15213839214771512758`（1440 × 900）；生成会话 ID `1888279204185666945`。生成结果与过程文件仅存于本地 `staging/M1/32-workbench-design/`。
+> Stitch 项目：`LatteFly`（Project ID `6557644958635803078`）；母版屏幕 ID `node_15213839214771512758`（1440 × 900）；生成会话 ID `1888279204185666945`。2026-12-15 已按维护者要求修订为左侧连续栏、标签与内容左缘平齐及深色配色。生成结果与过程文件仅存于本地 `staging/M1/32-workbench-design/`。
 >
 > 本文尚未完成 Google Stitch Pin，不是已定稿的设计证据，也不代表 `#32` 已完成验收。本文冻结下一阶段实施使用的建议值，供界面骨架、主题底座与 Rust↔Flutter 接口预研共同遵循；Pin 后必须按文末清单复核，并记录差异与批准结论。
 >
@@ -78,7 +78,16 @@
 | command palette | 跨工作区搜索命令并执行 | 覆盖层，宽 560，最大不超过视口减 32 | 关闭 | 不抢占当前工作项焦点；不显示明文凭据 |
 | menu / dialog | 上下文操作、确认与设置 | 菜单行高 32；对话框宽度按内容设上限 | 按需打开 | 不通过弹窗改写 `LayoutMetrics` |
 
-### 2.3 导航与状态
+### 2.3 母版视觉方向
+
+2026-12-15 修订后的 Stitch 母版采用深色系作为首要视觉参考，同时保留 Material 浅色主题的契约与回归要求：
+
+- 顶部 Logo 区与左侧资产面板同宽、同背景、同右边界，形成连续左侧栏；两者之间不留缝隙、圆角缺口或独立悬浮卡片。
+- 多标签栏从主内容区左边缘开始，即左侧面板右边界；不延伸到 Logo 区或左侧面板上方。
+- 使用低亮度中性深灰背景、分层表面、细边框和克制的蓝色强调色。禁止纯黑大片背景、渐变与夸张阴影。
+- 深色调整只改变视觉令牌，不改变第 3 节的任何尺寸、行高与热区。浅色、深色与复古皮肤必须通过同一套零位移测试。
+
+### 2.4 导航与状态
 
 - 一级入口以工作区标签和命令面板为骨架，资产侧栏只负责资产上下文，不承载全部业务导航。
 - M1 只实现工作台壳与可导航占位能力。终端、数据库、文件、笔记等入口是否可见由对应里程碑的 Pin 决定，不把占位页当成业务已交付。
@@ -305,45 +314,45 @@
 
 ```toml
 schema_version = 1
-id = "example-material-light"
+id = "example-material-dark"
 family = "material"
-mode = "light"
+mode = "dark"
 
 ui_font = ["system-ui", "Noto Sans CJK SC", "Microsoft YaHei UI"]
 code_font = ["monospace", "Noto Sans Mono CJK SC"]
 table_font = ["monospace", "Noto Sans Mono CJK SC"]
 
-ansi_0 = "#3F4650"
-ansi_1 = "#B3261E"
-ansi_2 = "#256B3C"
-ansi_3 = "#7A4B00"
-ansi_4 = "#3E63DD"
-ansi_5 = "#7B3F8C"
-ansi_6 = "#176B72"
-ansi_7 = "#3F4650"
-ansi_8 = "#5F6875"
-ansi_9 = "#B3261E"
-ansi_10 = "#256B3C"
-ansi_11 = "#7A4B00"
-ansi_12 = "#3E63DD"
-ansi_13 = "#7B3F8C"
-ansi_14 = "#176B72"
-ansi_15 = "#1B1F27"
+ansi_0 = "#4B5563"
+ansi_1 = "#F28B82"
+ansi_2 = "#81C995"
+ansi_3 = "#FDD663"
+ansi_4 = "#8AB4F8"
+ansi_5 = "#C58AF9"
+ansi_6 = "#78D9EC"
+ansi_7 = "#D5DBE5"
+ansi_8 = "#9AA4B2"
+ansi_9 = "#F28B82"
+ansi_10 = "#81C995"
+ansi_11 = "#FDD663"
+ansi_12 = "#8AB4F8"
+ansi_13 = "#C58AF9"
+ansi_14 = "#78D9EC"
+ansi_15 = "#FFFFFF"
 
 [colors]
-background = "#FFFFFF"
-surface = "#F8F9FC"
-surface_variant = "#EEF1F6"
-foreground = "#1B1F27"
-foreground_muted = "#505866"
-border = "#8A93A3"
-accent = "#3E63DD"
-on_accent = "#FFFFFF"
-danger = "#B3261E"
-warning = "#7A4B00"
-success = "#256B3C"
-selection = "#CFE0FF"
-cursor = "#1B1F27"
+background = "#12151C"
+surface = "#1A1F29"
+surface_variant = "#232A36"
+foreground = "#E5E9F0"
+foreground_muted = "#AAB4C3"
+border = "#4A5568"
+accent = "#8AB4F8"
+on_accent = "#10141B"
+danger = "#F2B8B5"
+warning = "#E7C48A"
+success = "#A8D5BA"
+selection = "#28456B"
+cursor = "#E5E9F0"
 
 [metadata]
 contrast_reference = "example-only; replace with verified evidence"
