@@ -40,6 +40,17 @@ FORBID_UNSAFE_RE = re.compile(
 )
 LINT_LEVEL_START_RE = re.compile(r"\b(allow|warn|expect)\s*\(")
 UNSAFE_CODE_TOKEN_RE = re.compile(r"(?:\brust\s*::\s*)?\bunsafe_code\b")
+RAW_STRING_START_RE = re.compile(r'(?:br|cr|r)(#*)(")')
+
+DB_DOMAIN_ALLOWED_DEPS: dict[str, frozenset[str]] = {
+    "ltf-db-core": frozenset(),
+    "ltf-db-sql": frozenset({"ltf-db-core"}),
+    "ltf-db-spatial": frozenset({"ltf-db-core"}),
+    "ltf-db-drv-rdbms": frozenset({"ltf-db-core", "ltf-db-sql"}),
+    "ltf-db-drv-nosql": frozenset({"ltf-db-core", "ltf-db-sql"}),
+    "ltf-db-drv-spatial": frozenset({"ltf-db-core", "ltf-db-sql", "ltf-db-spatial"}),
+    "ltf-db-drv-native": frozenset({"ltf-db-core", "ltf-db-sql", "ltf-db-spatial"}),
+}
 
 
 @dataclass(frozen=True)
@@ -89,11 +100,11 @@ def strip_rust_comments_and_strings(source: str) -> str:
             continue
 
         # 原始字符串 r"..." / r#"..."# / br#"..."# / cr#"..."#
-        raw_match = re.match(r'(?:br|cr|r)(#*)(")', source[i:])
+        raw_match = RAW_STRING_START_RE.match(source, i)
         if raw_match and (i == 0 or not (source[i - 1].isalnum() or source[i - 1] == "_")):
             hashes = raw_match.group(1)
             end_marker = '"' + hashes
-            i += raw_match.end()
+            i = raw_match.end()
             out.append('" "')
             end_pos = source.find(end_marker, i)
             if end_pos == -1:
@@ -215,8 +226,8 @@ def check_submodules(root: pathlib.Path, check_git_index: bool = True) -> list[s
             for line in stage_out.splitlines():
                 if line.startswith("160000 "):
                     errors.append(f"Git 索引包含禁用的 160000 gitlink 子模块条目: {line}")
-        except subprocess.CalledProcessError:
-            pass
+        except subprocess.CalledProcessError as exc:
+            errors.append(f"无法检查 Git 索引中的子模块条目: {exc}")
     return errors
 
 
@@ -233,7 +244,7 @@ def check_workspace_layout_and_lints(root: pathlib.Path) -> tuple[list[str], dic
     if not isinstance(ws, dict):
         return ["根 Cargo.toml 缺少 [workspace] 配置"], placements
 
-    # 校验根 workspace.lints.rust.unsafe_code = "deny"
+    # 校验根 workspace.lints.rust.unsafe_code = "deny" 及 clippy.undocumented_unsafe_blocks = "deny"
     ws_unsafe = (
         ws.get("lints", {})
         .get("rust", {})
@@ -242,6 +253,15 @@ def check_workspace_layout_and_lints(root: pathlib.Path) -> tuple[list[str], dic
     if ws_unsafe != "deny":
         errors.append(
             f'根 Cargo.toml 必须设置 [workspace.lints.rust] unsafe_code = "deny"（当前: {ws_unsafe!r}）'
+        )
+    ws_undoc_unsafe = (
+        ws.get("lints", {})
+        .get("clippy", {})
+        .get("undocumented_unsafe_blocks")
+    )
+    if ws_undoc_unsafe != "deny":
+        errors.append(
+            f'根 Cargo.toml 必须设置 [workspace.lints.clippy] undocumented_unsafe_blocks = "deny"（当前: {ws_undoc_unsafe!r}）'
         )
 
     members = ws.get("members", [])
@@ -361,10 +381,8 @@ def check_metadata_dependencies(
     ws_member_ids = set(metadata.get("workspace_members", []))
     by_id = {pkg["id"]: pkg for pkg in packages}
 
-    # 1. 原生绑定拦截（非 workspace 包）
+    # 1. 原生绑定拦截（所有非白名单包均禁止 links != null；非 workspace 包额外拦截 *-sys 与构建工具）
     for pkg in packages:
-        if pkg["id"] in ws_member_ids or pkg["name"] in placements:
-            continue
         name = pkg["name"]
         if name in NATIVE_BINDING_WHITELIST:
             continue
@@ -373,6 +391,8 @@ def check_metadata_dependencies(
             errors.append(
                 f"拦截未白名单原生绑定 Crate {name} (links = {links!r})"
             )
+        if pkg["id"] in ws_member_ids or name in placements:
+            continue
         if name.endswith("-sys") or name in FORBIDDEN_BUILD_TOOLS:
             errors.append(
                 f"拦截未白名单原生系统/构建依赖 Crate {name}（违反 ADR-1/ADR-5 Pure Rust 红线）"
@@ -411,10 +431,18 @@ def check_metadata_dependencies(
                 errors.append(
                     f"禁止 L3 跨业务域横向耦合: {src.name} (domains/{src.domain}) -> {dst.name} (domains/{dst.domain})"
                 )
-            if src.name == "ltf-db-drv-spatial" and dst.name == "ltf-db-drv-rdbms":
-                errors.append(
-                    "禁止空间驱动直接依赖关系型驱动 (ltf-db-drv-spatial -> ltf-db-drv-rdbms)，请改经 ltf-db-core 能力抽象或由 L4 编排（ADR-5）"
-                )
+            if src.domain == "db" and dst.domain == "db":
+                if src.name == "ltf-db-drv-spatial" and dst.name == "ltf-db-drv-rdbms":
+                    errors.append(
+                        "禁止空间驱动直接依赖关系型驱动 (ltf-db-drv-spatial -> ltf-db-drv-rdbms)，请改经 ltf-db-core 能力抽象或由 L4 编排（ADR-5）"
+                    )
+                elif (
+                    src.name in DB_DOMAIN_ALLOWED_DEPS
+                    and dst.name not in DB_DOMAIN_ALLOWED_DEPS[src.name]
+                ):
+                    errors.append(
+                        f"禁止数据库域内违规依赖 ({src.name} -> {dst.name})，仅允许单向依赖 {sorted(DB_DOMAIN_ALLOWED_DEPS[src.name])}（ADR-5）"
+                    )
 
     return errors
 

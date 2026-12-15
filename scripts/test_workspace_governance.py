@@ -48,6 +48,10 @@ license = "Apache-2.0"
 [workspace.lints.rust]
 unsafe_code = "deny"
 
+[workspace.lints.clippy]
+all = {{ level = "warn", priority = -1 }}
+undocumented_unsafe_blocks = "deny"
+
 [workspace.dependencies]
 {ws_deps}
 """,
@@ -238,6 +242,71 @@ pub const RAW: &str = r#"#[expect(unsafe_code)]"#;
             (root / ".gitmodules").write_text("", encoding="utf-8")
             errors = run_governance_checks(root, metadata={}, check_git_index=False)
             self.assertTrue(any(".gitmodules" in e for e in errors), errors)
+
+    def test_blocks_db_domain_reverse_and_cross_driver_dependencies(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_minimal_workspace(pathlib.Path(tmp))
+            # 1. 驱动间横向依赖（经真实 cargo metadata 端到端校验）
+            rdbms_cargo = root / "crates/domains/db/ltf-db-drv-rdbms/Cargo.toml"
+            rdbms_cargo.write_text(
+                rdbms_cargo.read_text(encoding="utf-8").replace(
+                    "[dependencies]\n", "[dependencies]\nltf-db-drv-spatial.workspace = true\n"
+                ),
+                encoding="utf-8",
+            )
+            errors = run_governance_checks(root, check_git_index=False)
+            self.assertTrue(
+                any("ltf-db-drv-rdbms -> ltf-db-drv-spatial" in e for e in errors), errors
+            )
+
+            # 2. 域内反向依赖（避免 Cargo 自身先报环依赖错误，直接校验证件元数据检查）
+            placements = build_placements(root)
+            synthetic_metadata = {
+                "workspace_members": ["ws-db-core"],
+                "packages": [
+                    {
+                        "id": "ws-db-core",
+                        "name": "ltf-db-core",
+                        "links": None,
+                        "dependencies": [{"name": "ltf-db-drv-rdbms"}],
+                    }
+                ],
+                "resolve": {"nodes": []},
+            }
+            reverse_errors = check_metadata_dependencies(synthetic_metadata, placements)
+            self.assertTrue(
+                any("ltf-db-core -> ltf-db-drv-rdbms" in e for e in reverse_errors),
+                reverse_errors,
+            )
+
+    def test_blocks_workspace_member_declaring_links(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_minimal_workspace(pathlib.Path(tmp))
+            placements = build_placements(root)
+            synthetic_metadata = {
+                "workspace_members": ["ws-vault"],
+                "packages": [
+                    {"id": "ws-vault", "name": "ltf-vault", "links": "custom", "dependencies": []},
+                ],
+                "resolve": {"nodes": []},
+            }
+            errors = check_metadata_dependencies(synthetic_metadata, placements)
+            self.assertTrue(any("ltf-vault" in e and "links" in e for e in errors), errors)
+
+    def test_blocks_missing_undocumented_unsafe_blocks_lint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_minimal_workspace(pathlib.Path(tmp))
+            root_cargo = root / "Cargo.toml"
+            root_cargo.write_text(
+                root_cargo.read_text(encoding="utf-8").replace(
+                    'undocumented_unsafe_blocks = "deny"\n', ""
+                ),
+                encoding="utf-8",
+            )
+            errors = run_governance_checks(root, metadata={}, check_git_index=False)
+            self.assertTrue(
+                any("undocumented_unsafe_blocks" in e for e in errors), errors
+            )
 
 
 if __name__ == "__main__":

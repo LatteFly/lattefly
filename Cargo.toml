@@ -74,6 +74,7 @@ unsafe_code = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
 
 [workspace.dependencies]
 ltf-types = { version = "0.1.0", path = "crates/foundation/ltf-types" }

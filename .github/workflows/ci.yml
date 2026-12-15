@@ -172,7 +172,7 @@ jobs:
       - name: Check formatting and Clippy lints
         run: |
           cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Run Workspace governance gate & negative tests
         run: |
@@ -183,7 +183,7 @@ jobs:
         run: cargo deny check
 
       - name: Run Workspace unit tests
-        run: cargo test --workspace
+        run: cargo test --locked --workspace
 
   rust-matrix:
     name: Rust Build & Test (${{ matrix.label }})
@@ -249,8 +249,8 @@ jobs:
 
       - name: Check and test Rust workspace
         run: |
-          cargo check --workspace --all-targets
-          cargo test --workspace
+          cargo check --locked --workspace --all-targets
+          cargo test --locked --workspace
 
   flutter-desktop:
     name: Flutter Desktop (${{ matrix.os }})
@@ -314,6 +314,7 @@ jobs:
   project-checks:
     name: Project Build & Test
     runs-on: ubuntu-24.04
+    permissions: {}
     needs:
       - validate-github-configs
       - rust-governance
